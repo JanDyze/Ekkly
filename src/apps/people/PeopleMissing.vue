@@ -163,7 +163,7 @@ const field =
             <MemberAvatar :member="row.member" alt="" size="h-9 w-9" class="shrink-0" />
             <span class="min-w-0">
               <span class="block truncate font-semibold text-gray-900 dark:text-white">{{ getFullName(row.member) }}</span>
-              <span class="block truncate text-xs text-amber-700 dark:text-amber-400">No {{ listPhrase(row.missing) }}</span>
+              <span class="block truncate text-xs text-amber-700 dark:text-amber-400">No {{ listPhrase(row.missing, 'or') }}</span>
             </span>
           </RouterLink>
         </template>

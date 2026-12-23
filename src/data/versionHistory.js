@@ -8,6 +8,17 @@
 
 export const versionHistory = [
   {
+    version: '0.37.30',
+    date: '2026-12-24',
+    title: 'Birthdays for every month',
+    summary: 'See any month’s celebrants, and send them to your group chat.',
+    highlights: [
+      'Twelve months across the top of Birthdays, in People.',
+      'A record on a phone has Add beside whatever is missing.',
+      'Attendance on a record opens on the latest months.',
+    ],
+  },
+  {
     version: '0.37.29',
     date: '2026-12-24',
     title: 'Send the schedule to your group chat',

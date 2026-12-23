@@ -12,6 +12,7 @@ const { collectOccurrences } = await load('/lib/occurrences.js')
 const { calendarYears } = await load('/src/utils/calendarYears.js')
 const { scheduleText } = await load('/src/utils/scheduleText.js')
 const { attendanceYear, sheetNames, yearsCounted } = await load('/src/utils/attendanceYear.js')
+const { birthdaysInMonth, birthdayText } = await load('/src/utils/birthdayMonth.js')
 const { mergeTeamEdit } = await load('/src/data/scheduleTeams.js')
 
 test('taking out an agenda item moves everything under the ones below it', () => {
@@ -148,6 +149,17 @@ test('a year of attendance counts a person once, whichever id a record holds', (
   assert.deepEqual(series[0].dates, ['2026-01-04', '2026-01-11', '2026-02-01'])
   assert.deepEqual(series[0].people.map((p) => p.came), [[true, true, true], [true, false, false]])
   assert.deepEqual(yearsCounted(recorded), [{ year: '2026', gatherings: 3 }, { year: '2025', gatherings: 1 }])
+})
+
+test('a month of birthdays is this year’s, or next year’s once the month has gone', () => {
+  const born = (firstName, dateOfBirth) => ({ firstName, lastName: 'Cruz', dateOfBirth })
+  const roll = [born('Ana', '1990-12-28'), born('Ben', '2000-12-01'), born('Cy', '0000-03-05'), born('Di', '')]
+  const today = new Date(2026, 11, 24)
+  assert.deepEqual(birthdaysInMonth(roll, 12, today).map((r) => [r.member.firstName, r.days, r.turning]), [['Ben', -23, 26], ['Ana', 4, 36]])
+  const march = birthdaysInMonth(roll, 3, today)
+  assert.deepEqual(march.map((r) => [r.days, r.turning]), [[71, null]])
+  assert.equal(birthdayText('March', march), 'March\n\nMar 5: Cy Cruz')
+  assert.equal(birthdayText('June', []), '')
 })
 
 test('sheet names are ones a spreadsheet accepts', () => {

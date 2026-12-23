@@ -11,6 +11,33 @@ Dates are the commit dates of the work, not tag dates: versions 0.1.0 through
 0.6.0 are reconstructed from history, which had no tags. Tag them retroactively
 with `git tag -a v0.6.0 <sha>` if it ever matters; the shas are listed here.
 
+## [0.37.30] — 2026-12-24
+
+People, gone through screen by screen: every month's birthdays, and records
+that are quicker to read and fill in.
+
+### Added
+
+- **Birthdays for any month.** Birthdays has the twelve months across the top,
+  so January's celebrants can be known in December. **Send to a chat** puts
+  the names and days in a message for the group chat, never anybody's age.
+- **Add what is missing from a phone.** A record with no number, email,
+  birthday or address has **Add** beside each, opening the right step.
+
+### Changed
+
+- A person's attendance opens on the latest months, not the oldest.
+- A record on a phone has one back arrow, not two, with Edit beside the name.
+- Back from a person goes to where they were opened from: Birthdays, a
+  ministry or the records to fill in, rather than always to Everyone.
+- Not in a ministry lists the children last, after those who might be asked.
+- The sheet for adding many people shows its example in the first row only.
+
+### Fixed
+
+- The names in the top bar were cut to a letter or two on a phone.
+- What YUNIT says on the page-not-found screen no longer runs off a phone.
+
 ## [0.37.29] — 2026-12-24
 
 The schedule goes to the group chat in one tap, attendance goes to Excel, and

@@ -4,7 +4,6 @@ import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   AlertCircle,
-  ArrowLeft,
   Briefcase,
   Camera,
   ChatCircleText,
@@ -35,6 +34,7 @@ import {
 import { ageOf } from '../../utils/ageBands'
 import { ATTENDANCE_STYLE, STATE_WORD as stateWord, buildAttendanceGrid, longDay } from '../../utils/attendanceGrid'
 import { useMediaQuery } from '../../composables/useMediaQuery'
+import { useOpenAtEnd } from '../../composables/useOpenAtEnd'
 import PersonDesk from './PersonDesk.vue'
 import { subscribeToCustomTags } from '../../api/tagsService'
 import MemberAvatar from '../../components/members/MemberAvatar.vue'
@@ -104,23 +104,6 @@ const showImageCropper = ref(false)
 // header, and the person laid out across the width. A phone keeps this one.
 const wide = useMediaQuery('(min-width: 1024px)')
 
-// Back is to wherever in the People app the record was opened from — the roll,
-// a birthday, a ministry, the records to fill in — and from anywhere else in
-// Ekkly (the top bar's own record, Accounts, Minutes) to the People app's home.
-// Never a new history entry, the same as every screen of an app (AppScreen).
-const goBack = () => {
-  const previous = window.history.state?.back
-  if (previous && String(previous).startsWith('/people') && peopleOpen.value) router.back()
-  else leave()
-}
-
-// The bar only says the name once the heading carrying it has scrolled past,
-// so the first screen does not print it twice.
-const scrolled = ref(false)
-const onScroll = (e) => {
-  scrolled.value = e.target.scrollTop > 72
-}
-
 const member = computed(() => {
   const id = route.params.id
   return members.value.find(
@@ -185,6 +168,8 @@ const { history, counted, presentCount, unrecordedCount } =
 
 // Laid out by utils/attendanceGrid.js, which a desktop's record shares.
 const attendanceGrid = computed(() => buildAttendanceGrid(history.value))
+// Opened on the latest months: "are they still coming" is what it is read for.
+const monthsStrip = useOpenAtEnd(attendanceGrid)
 
 // The date is one tap away rather than printed on every square. Tapping the
 // same square again puts it away.
@@ -247,7 +232,7 @@ const introParts = computed(() => {
   const m = localMember.value || {}
   const parts = []
   if (nicknameOf(m)) parts.push(`“${nicknameOf(m)}”`)
-  parts.push(m.isMember ? 'Church member' : 'Attendee')
+  parts.push(m.isMember === false ? 'Attendee' : 'Church member')
   if (age.value !== null) parts.push(`${age.value} years old`)
   return parts
 })
@@ -292,6 +277,8 @@ const about = computed(() => {
   return [
     {
       key: 'dateOfBirth',
+      name: 'birthday',
+      step: 1,
       icon: Gift,
       text: [fmtDate(m.dateOfBirth), birthdaySoon.value && `Birthday ${birthdaySoon.value}`]
         .filter(Boolean)
@@ -300,15 +287,17 @@ const about = computed(() => {
     },
     {
       key: 'civilStatus',
+      name: 'civil status',
+      step: 1,
       icon: User,
       // Only when there is no sign beside the name is sex worth a word here.
       text: [sexMark.value ? '' : m.sex, m.civilStatus].filter(Boolean).join(' · '),
       missing: sexMark.value ? 'Civil status not set' : 'Sex not set',
     },
-    { key: 'occupation', icon: Briefcase, text: m.occupation, missing: 'No occupation recorded' },
-    { key: 'contactNumber', icon: Phone, text: m.contactNumber, missing: 'No contact number' },
-    { key: 'email', icon: Mail, text: m.email, missing: 'No email' },
-    { key: 'address', icon: MapPin, text: m.address, missing: 'No address' },
+    { key: 'occupation', name: 'occupation', step: 1, icon: Briefcase, text: m.occupation, missing: 'No occupation recorded' },
+    { key: 'contactNumber', name: 'contact number', step: 2, icon: Phone, text: m.contactNumber, missing: 'No contact number' },
+    { key: 'email', name: 'email', step: 2, icon: Mail, text: m.email, missing: 'No email' },
+    { key: 'address', name: 'address', step: 2, icon: MapPin, text: m.address, missing: 'No address' },
   ]
 })
 
@@ -411,47 +400,9 @@ const handleImageUpdate = async (base64Image) => {
     @delete="handleDelete"
   />
 
-  <!-- A phone's record: its own sticky header with the way back, and the
-       person read top to bottom. -->
+  <!-- A phone's record, read top to bottom. The way back and the name are the
+       top bar's: a second bar under it held a second back arrow. -->
   <div v-else class="flex h-full flex-col bg-gray-50 dark:bg-gray-900">
-    <!-- Sticky, because a profile is longer than a phone screen and the way
-         back should not be something you scroll up to find. -->
-    <header
-      class="sticky top-0 z-30 flex shrink-0 items-center gap-2 border-b border-gray-200 bg-white/90 px-2 py-2 backdrop-blur dark:border-gray-700 dark:bg-gray-800/90"
-    >
-      <button
-        @click="goBack"
-        class="flex items-center gap-1.5 rounded-lg px-2 py-2 text-sm text-gray-600 transition-colors hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700"
-      >
-        <ArrowLeft class="h-5 w-5 shrink-0" />
-        <span class="hidden sm:inline">{{ peopleOpen ? 'People' : 'Home' }}</span>
-      </button>
-
-      <!-- The face comes up with the name: on a phone the face is how most
-           people are recognised, and a name alone reads like any other row. -->
-      <div
-        :class="[
-          'flex min-w-0 flex-1 items-center gap-2 px-1 transition-opacity',
-          scrolled ? 'opacity-100' : 'opacity-0',
-        ]"
-        aria-hidden="true"
-      >
-        <MemberAvatar v-if="member" :member="localMember" size="h-7 w-7" alt="" />
-        <p class="min-w-0 flex-1 truncate text-sm font-semibold text-gray-900 dark:text-white">
-          {{ member ? getFullName(localMember) : '' }}
-        </p>
-      </div>
-
-      <button
-        v-if="member && canEditRecord"
-        @click="openEditor()"
-        class="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-gray-200 px-3 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-100 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-700"
-      >
-        <Edit2 class="h-4 w-4" />
-        Edit
-      </button>
-    </header>
-
     <!-- Loading -->
     <div v-if="loading" class="flex flex-1 items-center justify-center">
       <div class="h-8 w-8 animate-spin rounded-full border-b-2 border-primary"></div>
@@ -475,7 +426,6 @@ const handleImageUpdate = async (base64Image) => {
 
     <div
       v-else
-      @scroll.passive="onScroll"
       class="flex-1 overflow-y-auto pb-[calc(2rem+env(safe-area-inset-bottom))]"
     >
       <!-- On a desktop the record is one wide page rather than a phone's
@@ -516,19 +466,23 @@ const handleImageUpdate = async (base64Image) => {
                 <h1 class="min-w-0 flex-1 text-xl font-bold text-gray-900 sm:text-2xl dark:text-white">
                   {{ getFullName(localMember) }}
                 </h1>
+                <button
+                  v-if="canEditRecord"
+                  type="button"
+                  class="-mt-1 inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-primary transition-colors hover:bg-primary/10 dark:text-primary-light dark:hover:bg-primary-light/15"
+                  @click="openEditor()"
+                >
+                  <Edit2 class="h-4 w-4" />
+                  Edit
+                </button>
+              </div>
+              <p class="mt-0.5 text-sm text-gray-500 dark:text-gray-400">
                 <!-- Only when the record says so. The helper answers "female"
                      for a blank, which would put a sign on every record nobody
                      has filled in yet. -->
-                <span
-                  v-if="sexMark"
-                  :class="['shrink-0 text-2xl leading-none', sexMark.color]"
-                  :title="sexMark.label"
-                >
-                  {{ sexMark.glyph }}
-                  <span class="sr-only">{{ sexMark.label }}</span>
+                <span v-if="sexMark" :class="['mr-1.5 text-base font-semibold leading-none', sexMark.color]" :title="sexMark.label">
+                  {{ sexMark.glyph }}<span class="sr-only">{{ sexMark.label }}</span>
                 </span>
-              </div>
-              <p class="mt-0.5 text-sm text-gray-500 dark:text-gray-400">
                 <template v-for="(part, i) in introParts" :key="i">
                   <span v-if="i" class="px-1 text-gray-300 dark:text-gray-600">·</span>{{ part }}
                 </template>
@@ -608,7 +562,7 @@ const handleImageUpdate = async (base64Image) => {
               <!-- One grid for the whole table, so every row's months sit under
                    the same heading however many squares each holds. Scrolls
                    sideways on its own when a long history outgrows the phone. -->
-              <div class="-mx-4 overflow-x-auto px-4">
+              <div ref="monthsStrip" class="-mx-4 overflow-x-auto px-4 pb-1 [scrollbar-width:thin]">
                 <div
                   class="grid w-max min-w-full items-center gap-x-4"
                   :style="{ gridTemplateColumns: `repeat(${attendanceGrid.columns.length}, max-content)` }"
@@ -711,6 +665,16 @@ const handleImageUpdate = async (base64Image) => {
                   >
                     {{ fact.text || fact.missing }}
                   </p>
+                  <!-- What is not written down is a tap from being so. -->
+                  <button
+                    v-if="!fact.text && canEditRecord"
+                    type="button"
+                    class="-my-2 shrink-0 rounded-lg px-2 py-2 text-sm font-semibold text-primary dark:text-primary-light"
+                    :aria-label="`Add ${fact.name}`"
+                    @click="openEditor(fact.step)"
+                  >
+                    Add
+                  </button>
                 </div>
               </div>
             </section>

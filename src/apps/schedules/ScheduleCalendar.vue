@@ -23,7 +23,7 @@
  * Sundays across and the jobs down the side — for checking it whole.
  */
 import { usePageSearch } from '../../composables/usePageSearch'
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Eye, EyeOff, Search, SearchX, ShareNetwork, SquaresFour, Table } from '../../icons'
 import AppScreen from '../../components/appframe/AppScreen.vue'
@@ -31,6 +31,7 @@ import SchedulesToolbar from '../../components/schedules/SchedulesToolbar.vue'
 import ScheduleSundayCard from './ScheduleSundayCard.vue'
 import ListGroup from '../../components/appframe/ListGroup.vue'
 import ListRow from '../../components/appframe/ListRow.vue'
+import ChipStrip from '../../components/common/ChipStrip.vue'
 import ScheduleMonthTable from './ScheduleMonthTable.vue'
 import { useLineup, isSundayPlanned } from '../../composables/useLineups'
 import { useMembers } from '../../composables/useMembers'
@@ -89,24 +90,11 @@ const months = computed(() => {
       label: new Date(partsOf(key).year, partsOf(key).month - 1, 1).toLocaleDateString('en-US', { month: 'short' }),
       // The year only where it changes, so a strip across December reads
       // "Dec, Jan 2027" rather than repeating the year on every chip.
-      year: partsOf(key).year !== partsOf(thisMonth).year ? partsOf(key).year : null,
-      draft: canPlan.value && stored && stored.status !== 'published' && stored.sundays.some(isSundayPlanned),
+      note: partsOf(key).year !== partsOf(thisMonth).year ? partsOf(key).year : null,
+      dot: canPlan.value && stored && stored.status !== 'published' && stored.sundays.some(isSundayPlanned) ? 'Draft' : '',
     }
   })
 })
-
-const chipStrip = ref(null)
-
-// The month on screen scrolled into view in the strip, so arriving on next
-// March does not leave its chip out of sight.
-const revealChip = () =>
-  nextTick(() =>
-    chipStrip.value
-      ?.querySelector('[aria-current="true"]')
-      ?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' })
-  )
-watch(month, revealChip)
-onMounted(revealChip)
 
 /* ----------------------------------------------------------- the month */
 
@@ -304,35 +292,7 @@ const resultCount = computed(() => results.value.upcoming.length + results.value
     <template v-else>
       <!-- Months, a tap each. Bled to the screen's edges so the strip scrolls
            under the thumb rather than stopping short of it. -->
-      <div
-        ref="chipStrip"
-        class="no-scrollbar -mx-4 mb-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1"
-        role="tablist"
-        aria-label="Month"
-      >
-        <button
-          v-for="chip in months"
-          :key="chip.key"
-          type="button"
-          role="tab"
-          :aria-current="chip.key === month ? 'true' : undefined"
-          :aria-selected="chip.key === month"
-          :class="[
-            'relative shrink-0 snap-start rounded-full px-4 py-2 text-sm font-semibold transition-colors',
-            chip.key === month
-              ? 'bg-primary text-white'
-              : 'border border-gray-200 bg-white text-gray-700 hover:border-gray-300 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200',
-          ]"
-          @click="goToMonth(chip.key)"
-        >
-          {{ chip.label }}<span v-if="chip.year" class="ml-1 font-normal opacity-70">{{ chip.year }}</span>
-          <span
-            v-if="chip.draft"
-            class="absolute -right-0.5 -top-0.5 size-2.5 rounded-full bg-amber-500 ring-2 ring-gray-50 dark:ring-gray-900"
-            aria-label="Draft"
-          />
-        </button>
-      </div>
+      <ChipStrip :model-value="month" :options="months" label="Month" @update:model-value="goToMonth" />
 
       <div v-if="loading" class="flex flex-col gap-2">
         <div v-for="n in 4" :key="n" class="h-24 animate-pulse rounded-2xl bg-gray-100 dark:bg-gray-800" />
@@ -447,13 +407,3 @@ const resultCount = computed(() => results.value.upcoming.length + results.value
     </template>
   </AppScreen>
 </template>
-
-<style scoped>
-.no-scrollbar {
-  scrollbar-width: none;
-}
-
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
-}
-</style>

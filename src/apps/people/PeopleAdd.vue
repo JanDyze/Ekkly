@@ -252,6 +252,10 @@ useLeaveGuard(() => {
 
 /* -------------------------------------------------------------- looks */
 
+// An example in the first row alone. In every row, an empty sheet looked like
+// one already filled in with five people.
+const sampleFor = (row, r) => (r ? {} : samplePerson(row.sex, r))
+
 const cell =
   'w-full min-w-0 rounded-lg border-0 bg-transparent px-2 py-1.5 text-sm text-gray-900 placeholder:text-gray-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary dark:text-white dark:placeholder:text-gray-500 dark:focus:bg-gray-700 dark:scheme-dark'
 
@@ -339,7 +343,7 @@ const COLUMNS = [
                       data-cell="firstName"
                       :data-row="r"
                       autocomplete="off"
-                      :placeholder="samplePerson(row.sex, r).firstName"
+                      :placeholder="sampleFor(row, r).firstName"
                       :aria-label="`Row ${r + 1}, first name`"
                       :class="[cell, problemOf(row) === 'name' && !row.firstName.trim() ? 'ring-1 ring-red-400' : '']"
                     />
@@ -354,13 +358,13 @@ const COLUMNS = [
                   data-cell="lastName"
                   :data-row="r"
                   autocomplete="off"
-                  :placeholder="samplePerson(row.sex, r).lastName"
+                  :placeholder="sampleFor(row, r).lastName"
                   :aria-label="`Row ${r + 1}, last name`"
                   :class="[cell, problemOf(row) === 'name' && !row.lastName.trim() ? 'ring-1 ring-red-400' : '']"
                 />
               </td>
               <td class="border-b border-gray-100 px-1 py-1 dark:border-gray-700/60">
-                <input v-model="row.nickname" data-cell="nickname" :data-row="r" autocomplete="off" :placeholder="samplePerson(row.sex, r).nickname" :aria-label="`Row ${r + 1}, nickname`" :class="cell" />
+                <input v-model="row.nickname" data-cell="nickname" :data-row="r" autocomplete="off" :placeholder="sampleFor(row, r).nickname" :aria-label="`Row ${r + 1}, nickname`" :class="cell" />
               </td>
               <td class="border-b border-gray-100 px-1 py-1 dark:border-gray-700/60">
                 <SelectMenu
@@ -394,7 +398,7 @@ const COLUMNS = [
                   :data-row="r"
                   list="people-add-occupations"
                   autocomplete="off"
-                  placeholder="Teacher"
+                  :placeholder="r ? '' : 'Teacher'"
                   :aria-label="`Row ${r + 1}, occupation`"
                   :class="cell"
                 />
@@ -407,13 +411,13 @@ const COLUMNS = [
                   type="tel"
                   inputmode="tel"
                   autocomplete="off"
-                  placeholder="0917 123 4567"
+                  :placeholder="r ? '' : '0917 123 4567'"
                   :aria-label="`Row ${r + 1}, phone`"
                   :class="cell"
                 />
               </td>
               <td class="border-b border-gray-100 px-1 py-1 dark:border-gray-700/60">
-                <input v-model="row.address" data-cell="address" :data-row="r" autocomplete="off" placeholder="Antipolo, Rizal" :aria-label="`Row ${r + 1}, address`" :class="cell" />
+                <input v-model="row.address" data-cell="address" :data-row="r" autocomplete="off" :placeholder="r ? '' : 'Antipolo, Rizal'" :aria-label="`Row ${r + 1}, address`" :class="cell" />
               </td>
               <td class="border-b border-gray-100 px-1 py-1 dark:border-gray-700/60">
                 <SelectMenu

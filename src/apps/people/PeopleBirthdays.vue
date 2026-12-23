@@ -1,15 +1,22 @@
 <script setup>
 import { computed } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { ShareNetwork } from '../../icons'
 import AppScreen from '../../components/appframe/AppScreen.vue'
 import DeskTable from '../../components/appframe/DeskTable.vue'
 import ListGroup from '../../components/appframe/ListGroup.vue'
 import ListRow from '../../components/appframe/ListRow.vue'
 import MemberAvatar from '../../components/members/MemberAvatar.vue'
+import ChipStrip from '../../components/common/ChipStrip.vue'
+import { useSendToChat } from '../../composables/useSendToChat'
+import { birthdayText, birthdaysInMonth } from '../../utils/birthdayMonth'
 import { usePeopleOverview, whenOfBirthday as whenOf } from '../../composables/usePeopleOverview'
 import { useMediaQuery } from '../../composables/useMediaQuery'
 import { getFullName, isBlankDetail, nicknameOf } from '../../utils/memberUtils'
 
-// Whose birthday is coming, a month ahead.
+// Whose birthday is coming, a month ahead, or in any month of the year: the
+// celebrants are honoured a month at a time in many churches, and March's
+// have to be known before March.
 //
 // It used to be a sort on the roll — by birthday, this month first — which
 // answered the question only after choosing the sort and scrolling past the
@@ -23,7 +30,38 @@ const { loading, members, birthdays, canEdit } = usePeopleOverview()
 // The table on a desktop, the lists on a phone.
 const desk = useMediaQuery('(min-width: 1024px)')
 
-const groups = computed(() =>
+/* ---------------------------------------------------------- which month */
+
+const route = useRoute()
+const router = useRouter()
+
+const COMING = 'coming'
+// The month is in the address, so going to a record and back returns to it.
+const month = computed(() => {
+  const asked = Number(route.query.month)
+  return Number.isInteger(asked) && asked >= 1 && asked <= 12 ? asked : 0
+})
+const chosen = computed({
+  get: () => (month.value ? String(month.value) : COMING),
+  set: (key) => router.replace({ query: key === COMING ? {} : { month: key } }),
+})
+const monthName = (n, style = 'long') => new Date(2000, n - 1, 1).toLocaleDateString(undefined, { month: style })
+// From this month round to last month, the order they are planned in.
+const chips = [
+  { key: COMING, label: 'Coming up' },
+  ...Array.from({ length: 12 }, (_, i) => ((new Date().getMonth() + i) % 12) + 1).map((n) => ({ key: String(n), label: monthName(n, 'short') })),
+]
+
+const rows = computed(() => (month.value ? birthdaysInMonth(members.value, month.value) : birthdays.value))
+
+const { headed, send } = useSendToChat()
+const sendRows = () =>
+  send(birthdayText(headed(month.value ? `birthdays in ${monthName(month.value)}` : 'birthdays coming up'), rows.value))
+
+const monthGroups = computed(() => (rows.value.length ? [{ key: 'month', title: monthName(month.value), rows: rows.value }] : []))
+const groups = computed(() => (month.value ? monthGroups.value : comingGroups.value))
+
+const comingGroups = computed(() =>
   [
     { key: 'today', title: 'Today', rows: birthdays.value.filter((r) => r.days === 0) },
     { key: 'week', title: 'This week', rows: birthdays.value.filter((r) => r.days >= 1 && r.days <= 6) },
@@ -40,8 +78,9 @@ const undatedNote = computed(() => {
 })
 
 const subtitle = computed(() => {
-  const n = birthdays.value.length
-  return n ? `${n} in the next month` : 'None in the next month'
+  if (loading.value) return ''
+  const n = rows.value.length
+  return `${n || 'None'} in ${month.value ? monthName(month.value) : 'the next month'}`
 })
 
 const keyOf = (member) => member.firestoreId || member.id
@@ -57,7 +96,10 @@ const dayOf = (days) => {
   return date.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })
 }
 
-const countdown = (days) => (days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : `In ${days} days`)
+const countdown = (days) => {
+  if (days < 0) return days === -1 ? 'Yesterday' : `${-days} days ago`
+  return days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : `In ${days} days`
+}
 
 // Sized to fit beside the rail on the narrowest desktop (a table this short
 // never scrolls sideways): the name gives way first, the rest are as wide as
@@ -77,6 +119,20 @@ const tableGroups = computed(() =>
 <template>
   <!-- On a desktop the page holds still and the table scrolls its own rows. -->
   <AppScreen title="Birthdays" :subtitle="subtitle" :back="{ name: 'PeopleHome' }" root="/people" desk :fill="desk">
+    <template v-if="rows.length && !loading" #action>
+      <button
+        type="button"
+        class="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold text-primary transition-colors hover:bg-primary/10 dark:text-primary-light dark:hover:bg-primary-light/15"
+        aria-label="Send to a chat"
+        @click="sendRows"
+      >
+        <ShareNetwork class="size-5 lg:size-4" />
+        <span class="hidden lg:inline">Send to a chat</span>
+      </button>
+    </template>
+
+    <ChipStrip v-model="chosen" :options="chips" label="Which birthdays" />
+
     <div v-if="loading" class="flex flex-col gap-2">
       <div v-for="n in 5" :key="n" class="h-14 animate-pulse rounded-2xl bg-gray-100 dark:bg-gray-800" />
     </div>
@@ -84,7 +140,7 @@ const tableGroups = computed(() =>
     <!-- A desk: one table, the date and the age in columns. -->
     <template v-else-if="desk && groups.length">
       <DeskTable
-        label="Birthdays in the next month"
+        :label="month ? `Birthdays in ${monthName(month)}` : 'Birthdays in the next month'"
         :columns="columns"
         :groups="tableGroups"
         :row-key="(row) => keyOf(row.member)"
@@ -134,7 +190,7 @@ const tableGroups = computed(() =>
           :key="keyOf(row.member)"
           :to="recordOf(row.member)"
           :title="getFullName(row.member)"
-          :subtitle="row.turning ? `Turns ${row.turning}` : ''"
+          :subtitle="row.turning ? `${row.days < 0 ? 'Turned' : 'Turns'} ${row.turning}` : ''"
         >
           <template #leading>
             <MemberAvatar :member="row.member" alt="" size="h-10 w-10" class="shrink-0" />
@@ -153,7 +209,7 @@ const tableGroups = computed(() =>
       </ListGroup>
 
       <ListGroup v-if="!groups.length" :note="undatedNote">
-        <ListRow title="No birthdays in the next month" muted />
+        <ListRow :title="`No birthdays in ${month ? monthName(month) : 'the next month'}`" muted />
       </ListGroup>
     </div>
   </AppScreen>

@@ -152,10 +152,14 @@ const HEADING = 'text-sm font-semibold text-gray-900 dark:text-white'
       <!-- The headline figures, each opening its people. -->
       <section aria-label="Headline figures" :class="['grid grid-cols-2 gap-3', figures.length > 4 ? 'sm:grid-cols-3 lg:grid-cols-5' : 'lg:grid-cols-4']">
         <RouterLink
-          v-for="figure in figures"
+          v-for="(figure, i) in figures"
           :key="figure.key"
           :to="figure.to"
-          class="group flex flex-col rounded-2xl bg-white p-4 ring-1 ring-gray-200/80 transition-colors hover:ring-gray-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:bg-gray-800 dark:ring-gray-700/80 dark:hover:ring-gray-600"
+          :class="[
+            'group flex flex-col rounded-2xl bg-white p-4 ring-1 ring-gray-200/80 transition-colors hover:ring-gray-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:bg-gray-800 dark:ring-gray-700/80 dark:hover:ring-gray-600',
+            // Everyone the width of a phone when an odd one would be left over.
+            i === 0 && figures.length % 2 ? 'max-sm:col-span-2' : '',
+          ]"
         >
           <span class="text-sm font-medium text-gray-500 dark:text-gray-400">{{ figure.label }}</span>
           <span class="mt-1 text-3xl font-bold tabular-nums tracking-tight text-gray-900 dark:text-white">{{ figure.value }}</span>

@@ -246,7 +246,7 @@ export const missingMemberFields = (member = {}) =>
  * straight into a sentence, because the badge's job is to say what is missing
  * without having to be opened.
  */
-export const listPhrase = (items = []) => {
+export const listPhrase = (items = [], joiner = "and") => {
   if (items.length <= 1) return items[0] || "";
-  return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+  return `${items.slice(0, -1).join(", ")} ${joiner} ${items[items.length - 1]}`;
 };

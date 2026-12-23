@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import HomeScene from '../home/HomeScene.vue'
 import YunitLamb, { LAMB_WALK_SPEED } from '../yunit/YunitLamb.vue'
@@ -61,10 +61,22 @@ const LINES = [
   'Whoever linked here may have moved it.',
 ]
 const said = ref('')
+const bubble = ref(null)
+// How far the bubble is moved to stay on the screen: near an edge of a phone
+// it ran off it, and half of what he said with it.
+const nudge = ref(0)
 let lineAt = -1
 let sayTimer = null
 const sayLine = (line, ms = 2600) => {
   said.value = line
+  nudge.value = 0
+  nextTick(() => {
+    if (!bubble.value) return
+    // Measured without the pop-in's scale, which would have it a different size.
+    const left = x.value + bubble.value.offsetLeft
+    const over = left + bubble.value.offsetWidth - (window.innerWidth - 12)
+    nudge.value = over > 0 ? -over : left < 12 ? 12 - left : 0
+  })
   clearTimeout(sayTimer)
   sayTimer = setTimeout(() => (said.value = ''), ms)
 }
@@ -225,7 +237,9 @@ const light = computed(() => ({
       <Transition enter-active-class="lost-pop-in" leave-active-class="lost-pop-out">
         <span
           v-if="said"
+          ref="bubble"
           :key="said"
+          :style="{ marginLeft: `${nudge}px`, marginRight: `${-nudge}px` }"
           :class="[
             'absolute -top-12 w-max max-w-[14rem] rounded-2xl bg-white px-3 py-2 text-sm font-semibold text-gray-900 ring-1 ring-black/5',
             facing > 0 ? 'left-[55%] origin-bottom-left rounded-bl-md' : 'right-[55%] origin-bottom-right rounded-br-md',

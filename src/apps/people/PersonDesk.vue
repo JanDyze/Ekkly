@@ -21,6 +21,7 @@ import LabelMark from '../../components/common/LabelMark.vue'
 import { useLabelMarks } from '../../composables/useLabelMarks'
 import { usePeopleGroups } from '../../composables/usePeopleGroups'
 import { useToast } from '../../composables/useToast'
+import { useOpenAtEnd } from '../../composables/useOpenAtEnd'
 import { bandOf } from '../../utils/ageBands'
 import { getDisplayName, getFullName, listPhrase } from '../../utils/memberUtils'
 import { ATTENDANCE_STYLE, STATE_WORD, longDay } from '../../utils/attendanceGrid'
@@ -83,6 +84,9 @@ const emit = defineEmits(['edit', 'photo', 'leave', 'delete'])
 
 // Simple view puts Delete beside Edit, where most systems have it; the full
 // view keeps it at the foot of the editor, out of the way.
+// Opened on the latest months: "are they still coming" is what it is read for.
+const months = useOpenAtEnd(() => props.grid)
+
 const { simpleView } = useSimpleView()
 
 const toast = useToast()
@@ -414,7 +418,7 @@ const back = computed(() => (props.peopleOpen ? { name: 'PeopleHome' } : { path:
                   </span>
                   <span
                     v-if="detail.note"
-                    class="ml-2 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary dark:bg-primary-light/15 dark:text-primary-light"
+                    class="ml-2 inline-block whitespace-nowrap rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary dark:bg-primary-light/15 dark:text-primary-light"
                   >
                     {{ detail.note }}
                   </span>
@@ -526,7 +530,7 @@ const back = computed(() => (props.peopleOpen ? { name: 'PeopleHome' } : { path:
                  headings, and how often they came on its end. Scrolls
                  sideways on its own only when a long history outgrows even a
                  desktop. -->
-            <div class="mt-4 overflow-x-auto">
+            <div ref="months" class="mt-4 overflow-x-auto">
               <table class="w-full border-separate border-spacing-0 text-sm">
                 <thead>
                   <tr>
@@ -574,7 +578,7 @@ const back = computed(() => (props.peopleOpen ? { name: 'PeopleHome' } : { path:
                         />
                       </span>
                     </td>
-                    <td class="border-t border-gray-200 py-2.5 pl-4 text-right tabular-nums text-gray-600 dark:border-gray-800 dark:text-gray-300">
+                    <td class="whitespace-nowrap border-t border-gray-200 py-2.5 pl-4 text-right tabular-nums text-gray-600 dark:border-gray-800 dark:text-gray-300">
                       <template v-if="row.counted">{{ row.present }} of {{ row.counted }}</template>
                       <span v-else class="text-gray-400 dark:text-gray-500">—</span>
                     </td>

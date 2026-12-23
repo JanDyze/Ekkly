@@ -66,7 +66,14 @@ const ministry = computed(() =>
     : ministries.value.find((m) => m.name.toLowerCase() === name.value.toLowerCase()) || null
 )
 const people = computed(() => ministry.value?.people || [])
-const groups = computed(() => groupByBand(people.value))
+// The children last among the people in no ministry: nobody is asking them to
+// serve, and first they were a screen to scroll past to reach who might.
+const groups = computed(() => {
+  const bands = groupByBand(people.value)
+  if (!isUnplaced.value) return bands
+  const kids = (group) => (group.band.key === 'kids' ? 1 : 0)
+  return [...bands].sort((a, b) => kids(a) - kids(b))
+})
 
 const subtitle = computed(() => {
   if (loading.value) return ''

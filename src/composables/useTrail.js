@@ -71,12 +71,14 @@ export function nameThisScreen(source, steps = null) {
   // before a kept-alive screen is put away, and it used to name the screen
   // being opened with its own name: People's home called "Everyone".
   // The same route with other values (one record, then another) is still
-  // this screen.
-  const own = route.matched[route.matched.length - 1]
+  // this screen, and so is another route drawn by the same component (a
+  // ministry, then the people in none), which Vue keeps rather than remakes.
+  const drawnBy = () => route.matched[route.matched.length - 1]?.components?.default
+  const own = drawnBy()
 
   watchEffect(() => {
     if (!onScreen.value) return
-    if (route.matched[route.matched.length - 1] !== own) return
+    if (drawnBy() !== own) return
     const path = route.path
     const label = String(source() || '').trim()
     if (label && names.value[path] !== label) {

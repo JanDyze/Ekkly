@@ -138,6 +138,20 @@ const trail = useTrail()
 const currentLabel = computed(() => (trail.value.length ? trail.value[trail.value.length - 1].label : pageTitle.value))
 const earlier = computed(() => trail.value.slice(0, -1))
 
+// The screen of this same app a deeper one was opened from, if it was.
+const cameFrom = computed(() => {
+  const depth = Number(route.meta?.depth) || 0
+  // Read again on every change of page; the browser's history is not reactive.
+  const previous = route.fullPath && window.history.state?.back
+  const app = route.matched.find((record) => record.meta?.frame === 'app')
+  if (depth < 2 || !previous || !app) return null
+  const from = router.resolve(String(previous))
+  const above = Number(from.meta?.depth) || 0
+  // As deep is fine (a ministry, then someone in it); deeper is not, or going
+  // up from a group would return to the session in it.
+  return from.matched.includes(app) && above >= 1 && above <= depth ? from : null
+})
+
 // The mark's back arrow goes up one level: to the step before this one on
 // the trail (People, from People › Everyone), and only from an app's own home
 // out to every app. It always went out to every app, which was right while
@@ -146,16 +160,31 @@ const earlier = computed(() => trail.value.slice(0, -1))
 // to the church's public page.
 const back = computed(() => {
   if (onHome.value) return { to: '/', label: `Go to the ${church.value.shortName} public page` }
+  const from = cameFrom.value
+  if (from) return { to: from.fullPath, label: `Back to ${from.meta.title || 'where you were'}`, history: true }
   const up = earlier.value.at(-1)
   return up ? { to: up.to, label: `Back to ${up.label}` } : { to: '/home', label: 'Back to all apps' }
 })
 
+// A record is opened from more places than the section it is filed under: a
+// person from Birthdays, or from the records to fill in. Back goes to the
+// section it was opened from, where the next one down the list is, not to
+// Everyone. Going back in history, so the list is where it was left.
+const goBack = (event) => {
+  if (!back.value.history || event.ctrlKey || event.metaKey || event.shiftKey) return
+  event.preventDefault()
+  router.back()
+}
+
 // As many steps above as the bar has room for, the nearest kept; the rest
-// fold into "…", which opens them as a list. A phone has room for one.
+// fold into "…", which opens them as a list. A phone has room for one, and
+// only when it is the only one: beside a "…" it was squeezed to "Mi…" or a
+// single letter, and the back arrow already goes there.
 const isWide = useMediaQuery('(min-width: 640px)')
-const shownCount = computed(() => (isDesktop.value ? 4 : isWide.value ? 2 : 1))
-const shownSteps = computed(() => earlier.value.slice(-shownCount.value))
-const foldedSteps = computed(() => earlier.value.slice(0, Math.max(0, earlier.value.length - shownCount.value)))
+const shownCount = computed(() => (isDesktop.value ? 4 : isWide.value ? 2 : earlier.value.length === 1 ? 1 : 0))
+const foldedCount = computed(() => Math.max(0, earlier.value.length - shownCount.value))
+const shownSteps = computed(() => earlier.value.slice(foldedCount.value))
+const foldedSteps = computed(() => earlier.value.slice(0, foldedCount.value))
 
 const isTrailOpen = ref(false)
 const trailMenuRef = ref(null)
@@ -319,6 +348,7 @@ const openMyProfile = () => {
           </button>
           <router-link
             :to="back.to"
+            @click.capture="goBack"
             :title="back.label"
             :aria-label="back.label"
             :class="[

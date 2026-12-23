@@ -43,7 +43,9 @@ CHANGELOG.md.
   Ministries › Worship, read off the routes (no "Home" step: the mark is
   that, and on an app's home the bar is just its name), each step above this
   screen a link up to it, the highest folded into "…" when there is no room
-  (a phone shows one). A record names its own step once it has loaded
+  (a phone shows one, and only when it is the only one). Back goes to the
+  screen of the same app a deeper one was opened from (someone opened from
+  Birthdays goes back to Birthdays), and otherwise up a level. A record names its own step once it has loaded
   (`nameThisScreen`; `AppScreen` does it from its title, and from `trail`
   where a screen's place is not its section's). On a phone, the
   bottom bar is there for whoever turns it on in Preferences: a floating
@@ -986,6 +988,11 @@ required: <span class="text-red-500">*</span>
   and takes the keys a select does. A native `<select>` shows the system's
   grey list, different on every device; don't write one, and swap any you
   touch.
+- **A short run to pick one from, a tap each, is `ChipStrip`**
+  (`components/common/`): the months in Schedules and in Birthdays. It
+  scrolls sideways to the screen's edges and keeps the chosen one in view.
+- **What a church passes around goes to its group chat** through
+  `useSendToChat`: the share sheet on a phone, copied on a computer.
 - **Nor the browser's own date picker.** A date is `DateField`
   (`components/common/`): v-model as `YYYY-MM-DD` (or `''`), `placeholder`,
   `field-class`, and `clearable`. Its calendar is Ekkly's, with Today,
