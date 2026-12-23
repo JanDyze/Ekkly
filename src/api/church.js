@@ -12,21 +12,17 @@
 
 import { isValidChurchId } from '../../lib/churchId.js'
 
-let resolved = false
 let churchId = null
 let publicName = ''
 
 /** Called once by resolveChurch() in churchService.js. */
 export const setChurchId = (id) => {
   churchId = isValidChurchId(id) ? id : null
-  resolved = true
   return churchId
 }
 
 /** The church id, or null when this page is the platform's own front door. */
 export const getChurchId = () => churchId
-
-export const isChurchResolved = () => resolved
 
 /**
  * The name on the church's public profile. The sign-in and join screens are
@@ -38,9 +34,6 @@ export const setChurchName = (name) => {
 }
 
 export const getChurchName = () => publicName
-
-/** True on church.app / app.church.app, where no church is being served. */
-export const isPlatformMode = () => resolved && !churchId
 
 /**
  * Headers for the app's own API routes. The server checks the caller's access

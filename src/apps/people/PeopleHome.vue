@@ -52,7 +52,6 @@ const {
   birthdays,
   birthdaysToday,
   incomplete,
-  unplaced,
   unplacedToAsk,
   claims,
   claimsWaiting,

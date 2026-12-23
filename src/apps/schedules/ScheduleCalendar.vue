@@ -25,7 +25,7 @@
 import { usePageSearch } from '../../composables/usePageSearch'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Eye, EyeOff, Search, SearchX, SquaresFour, Table } from '../../icons'
+import { Eye, EyeOff, Search, SearchX, ShareNetwork, SquaresFour, Table } from '../../icons'
 import AppScreen from '../../components/appframe/AppScreen.vue'
 import SchedulesToolbar from '../../components/schedules/SchedulesToolbar.vue'
 import ScheduleSundayCard from './ScheduleSundayCard.vue'
@@ -35,6 +35,7 @@ import ScheduleMonthTable from './ScheduleMonthTable.vue'
 import { useLineup, isSundayPlanned } from '../../composables/useLineups'
 import { useMembers } from '../../composables/useMembers'
 import { useScheduleOverview } from '../../composables/useScheduleOverview'
+import { useShareSchedule } from '../../composables/useShareSchedule'
 import { useToast } from '../../composables/useToast'
 import { memberKey } from '../../utils/sgUtils'
 import {
@@ -142,6 +143,23 @@ const isHiddenDraft = computed(() => !loading.value && !isPublished.value && !ca
 // Planners see every Sunday, planned or not, because an empty one is work to
 // do. Everyone else sees the Sundays that have something on them.
 const shown = computed(() => (canPlan.value ? sundays.value : planned.value))
+
+// What is worth sending: the Sundays still to come, or the whole month once it
+// is over. A draft is not offered, so a month still being arranged cannot
+// reach the group chat by accident.
+const { shareSchedule } = useShareSchedule()
+const toSend = computed(() => {
+  if (!isPublished.value) return []
+  const ahead = planned.value.filter((sunday) => sunday.date >= today)
+  return ahead.length ? ahead : planned.value
+})
+const shareMonth = () =>
+  shareSchedule({
+    label: `schedule for ${formatMonthLabel(month.value)}`,
+    sundays: toSend.value,
+    roles: roles.value,
+    members: members.value,
+  })
 
 const togglePublished = async () => {
   // Read the target once: the snapshot may land before the toast is composed.
@@ -363,8 +381,18 @@ const resultCount = computed(() => results.value.upcoming.length + results.value
           </ListRow>
         </ListGroup>
 
-        <!-- Cards or the table -->
-        <div class="mb-3 flex justify-end">
+        <!-- Sent to the group chat; cards or the table -->
+        <div class="mb-3 flex items-center justify-between gap-2">
+          <button
+            v-if="toSend.length"
+            type="button"
+            class="inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold text-primary transition-colors hover:bg-primary/10 dark:text-primary-light dark:hover:bg-primary-light/15"
+            @click="shareMonth"
+          >
+            <ShareNetwork class="size-4" />
+            Send to a chat
+          </button>
+          <span v-else />
           <div class="inline-flex rounded-xl border border-gray-200 bg-white p-0.5 dark:border-gray-700 dark:bg-gray-800" role="radiogroup" aria-label="View">
             <button
               v-for="option in [

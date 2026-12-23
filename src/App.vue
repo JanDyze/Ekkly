@@ -8,6 +8,7 @@ import { useBrandTheme } from './composables/useBrandTheme'
 import { useHostPresence } from './composables/useHostPresence'
 import PullToRefresh from './components/common/PullToRefresh.vue'
 import ToastContainer from './components/common/ToastContainer.vue'
+import ConfirmHost from './components/common/ConfirmHost.vue'
 import WhatsNewModal from './components/common/WhatsNewModal.vue'
 import InstallPrompt from './components/common/InstallPrompt.vue'
 import RouteTransition from './components/common/RouteTransition.vue'
@@ -105,6 +106,9 @@ onUnmounted(() => {
 
     <!-- Global Toast Notifications -->
     <ToastContainer />
+
+    <!-- The question asked by confirm() (useConfirm.js), from any page -->
+    <ConfirmHost />
 
     <!-- Tells the user what changed after the service worker moved them to a new build.
          A church's app only, like the install prompt: release notes are written

@@ -1,8 +1,6 @@
 import { initializeApp } from "firebase/app";
-import { getAnalytics } from "firebase/analytics";
 import { connectAuthEmulator, getAuth } from "firebase/auth";
 import { connectFirestoreEmulator, getFirestore } from './firestore';
-import { getStorage } from "firebase/storage";
 
 /**
  * Whether Google sign-in goes through our own domain instead of
@@ -41,8 +39,11 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 
-export const analytics =
-  typeof window !== "undefined" ? getAnalytics(app) : null;
+// Counting visits can wait until the page is up, and is no reason for anything
+// to fail: a blocker that refuses it costs nobody the app.
+if (typeof window !== "undefined" && import.meta.env.MODE !== "emulator") {
+  import("firebase/analytics").then(({ getAnalytics }) => getAnalytics(app)).catch(() => {});
+}
 
 export const auth = getAuth(app);
 export const db = getFirestore(app);
@@ -56,7 +57,6 @@ if (import.meta.env.MODE === "emulator") {
   connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
   connectFirestoreEmulator(db, "127.0.0.1", 8085);
 }
-export const storage = getStorage(app);
 
 export default app;
 

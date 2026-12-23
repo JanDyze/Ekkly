@@ -15,6 +15,7 @@ import AppCrumbs from '../../components/appframe/AppCrumbs.vue'
  */
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useLeaveGuard } from '../../composables/useLeaveGuard'
 import { ArrowLeft, Check, Loader2, List, Cards, Copy, Sparkles } from '../../icons'
 import { analyseStructure } from '../../api/songLookupService'
 import { isAppEnabled } from '../../composables/useChurchApps'
@@ -292,7 +293,9 @@ const copySlide = async (slide) => {
   else toast.error('Could not copy.')
 }
 
-// Leaving with unsaved lyrics is the one loss this page can cause.
+// Leaving with unsaved lyrics is the one loss this page can cause: by going
+// back inside the app, and by closing it.
+useLeaveGuard(() => (isDirty.value ? 'The changes to these lyrics are not saved yet.' : ''))
 const warnIfDirty = (event) => {
   if (!isDirty.value) return
   event.preventDefault()

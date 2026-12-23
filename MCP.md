@@ -44,7 +44,7 @@ allowed**:
 | Tool | What it does |
 | --- | --- |
 | `add_member` | Puts a new member or attendee on the roll |
-| `update_member` | Corrects a record, adds a ministry, turns an attendee into a member |
+| `update_member` | Corrects a record, turns an attendee into a member. Ministries only for an administrator's link, since they carry permissions |
 | `create_event` | Adds a one-off gathering to the calendar |
 | `update_event` | Moves, retitles or cancels one gathering — see the note below |
 | `record_attendance` | Saves a head count against a gathering |

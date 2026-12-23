@@ -27,7 +27,6 @@ import { computed, ref, watch } from 'vue'
 import { ChevronDown, ChevronUp, ListMusic, Plus, Trash2, X } from '../../icons'
 import { useMediaQuery } from '../../composables/useMediaQuery'
 import { useFocusTrap } from '../../composables/useFocusTrap'
-import { memberKey } from '../../utils/sgUtils'
 import {
   findRosterMember,
   formatServiceDate,

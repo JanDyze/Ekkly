@@ -1,9 +1,11 @@
 import { billingStatusLabel } from '../../lib/platformDefaults.js'
+import { todayKey } from './taskUtils'
 
 // How a church's plan reads at a glance — on the console's church list, its
 // church page, and the church's own Settings — so all three say the same thing.
 
-const todayKey = () => new Date().toISOString().slice(0, 10)
+// Read off the clock on the wall, never toISOString(): that is UTC, and in the
+// Philippines it is still yesterday until eight in the morning.
 
 /** Whether a paid or trial plan has run past its date without being renewed. */
 export const isPastDue = (plan, today = todayKey()) =>

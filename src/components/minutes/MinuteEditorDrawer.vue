@@ -17,6 +17,7 @@ const props = defineProps({
     type: Boolean,
     default: false
   },
+  saving: { type: Boolean, default: false },
   minuteData: {
     type: Object,
     default: () => ({
@@ -72,12 +73,16 @@ const getMemberName = (memberId) => {
 
 const newAgendaItem = ref('')
 
+// Where each item stood when the meeting was opened, null for one added since,
+// so whoever saves can move an item's notes along with it (minuteStructure.js).
+const agendaFrom = () => props.minuteData.agendaFrom || (props.minuteData.agenda || []).map((_, i) => i)
+
 const addAgendaItem = () => {
   const itemText = newAgendaItem.value.trim()
   if (itemText) {
     const currentAgenda = Array.isArray(props.minuteData.agenda) ? props.minuteData.agenda : []
     const agenda = [...currentAgenda, itemText]
-    const updatedData = { ...props.minuteData, agenda }
+    const updatedData = { ...props.minuteData, agenda, agendaFrom: [...agendaFrom(), null] }
     emit('update:minuteData', updatedData)
     newAgendaItem.value = ''
   }
@@ -87,7 +92,7 @@ const removeAgendaItem = (index) => {
   const currentAgenda = Array.isArray(props.minuteData.agenda) ? props.minuteData.agenda : []
   const agenda = [...currentAgenda]
   agenda.splice(index, 1)
-  emit('update:minuteData', { ...props.minuteData, agenda })
+  emit('update:minuteData', { ...props.minuteData, agenda, agendaFrom: agendaFrom().filter((_, i) => i !== index) })
 }
 
 const updateAgendaItem = (index, value) => {
@@ -419,7 +424,7 @@ useFocusTrap(dialogRef, () => props.show, () => emit('update:show', false))
           <div class="flex-1 relative group">
             <button
               @click="$emit('save')"
-              :disabled="!isFormValid"
+              :disabled="!isFormValid || saving"
               :class="[
                 'w-full px-4 py-2 text-sm font-medium rounded-lg transition-colors flex items-center justify-center gap-2',
                 isFormValid
@@ -428,7 +433,7 @@ useFocusTrap(dialogRef, () => props.show, () => emit('update:show', false))
               ]"
             >
               <Save class="h-4 w-4" />
-              {{ isEdit ? 'Save Changes' : 'Save Minutes' }}
+              {{ saving ? 'Saving…' : isEdit ? 'Save changes' : 'Save minutes' }}
             </button>
           </div>
         </div>

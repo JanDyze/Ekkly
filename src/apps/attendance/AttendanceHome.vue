@@ -31,7 +31,7 @@ import { clockLabel } from '../../utils/timeUtils'
 // button. The list is a section now; what it could not say — reach, and who
 // has stopped coming — leads.
 
-const { loading, canRecord, stats, recentBars, months, quietPeople, awaiting, recorded, latest } = useAttendanceOverview()
+const { loading, canRecord, stats, recentBars, quietPeople, awaiting, recorded } = useAttendanceOverview()
 const { myMember } = usePermissions()
 
 const plural = (n, one, many) => `${n.toLocaleString()} ${n === 1 ? one : many}`

@@ -64,11 +64,26 @@ const canSave = computed(() =>
   Boolean(attendanceData.value?.eventTitle?.trim() && attendanceData.value?.date)
 )
 
+// Whether there is a mark the server has not been given yet, and the save on
+// its way there. One at a time, each finishing before the next starts: two at
+// once from a gathering with no record yet made two records of it, and a mark
+// made during a save was reported as saved by it.
+let dirty = false
+let inFlight = null
+
 const persist = async () => {
   clearTimeout(saveTimer)
   clearTimeout(maxWaitTimer)
   maxWaitTimer = null
-  if (!attendanceData.value || !canSave.value) return
+  while (inFlight) await inFlight
+  if (!dirty || !attendanceData.value || !canSave.value) return
+  dirty = false
+  inFlight = write().finally(() => (inFlight = null))
+  await inFlight
+}
+
+const write = async () => {
+  const done = () => (saveState.value = dirty ? 'pending' : 'saved')
 
   const payload = {
     ...attendanceData.value,
@@ -84,7 +99,7 @@ const persist = async () => {
     // was there, so there is only ever the one.
     if (isMeetingRegister(target.value)) {
       await saveMeetingRegister(target.value, payload.attendees, payload.headCount)
-      saveState.value = 'saved'
+      done()
       return
     }
     if (existing) {
@@ -93,10 +108,11 @@ const persist = async () => {
       const id = await addAttendanceToFirestore(payload)
       createdRecord.value = { id, firestoreId: id }
     }
-    saveState.value = 'saved'
+    done()
   } catch (error) {
     console.error('Error saving attendance:', error)
     saveState.value = 'error'
+    dirty = true
     toast.error('Could not save. Your marks are still on screen — try again.')
   }
 }
@@ -106,11 +122,13 @@ const cancelPendingSave = () => {
   clearTimeout(saveTimer)
   clearTimeout(maxWaitTimer)
   maxWaitTimer = null
+  dirty = false
   saveState.value = 'clean'
 }
 
 const scheduleSave = () => {
   if (!canSave.value) return
+  dirty = true
   saveState.value = 'pending'
   clearTimeout(saveTimer)
   saveTimer = setTimeout(persist, SAVE_DEBOUNCE_MS)
@@ -125,9 +143,17 @@ const handleChange = (next) => {
   scheduleSave()
 }
 
-// Leaving with a pending write must not lose it.
+// Leaving with a pending write must not lose it. Waited for, but not for ever:
+// with no signal the write is queued on the phone and goes when it returns.
+// One that was refused holds the page once, under the message saying so.
+const LEAVE_WAIT_MS = 4000
+let warned = false
 onBeforeRouteLeave(async () => {
-  if (saveState.value === 'pending') await persist()
+  if (!dirty && !inFlight) return true
+  await Promise.race([persist(), new Promise((resolve) => setTimeout(resolve, LEAVE_WAIT_MS))])
+  if (saveState.value !== 'error' || warned) return true
+  warned = true
+  return false
 })
 onBeforeUnmount(() => {
   clearTimeout(saveTimer)
@@ -190,7 +216,7 @@ const eventData = computed(() => (isEdit.value ? null : target.value))
 const detailsLocked = computed(() => Boolean(target.value) && !isEdit.value)
 
 const notFound = computed(
-  () => !loading.value && (route.query.key || route.query.id) && !target.value
+  () => !loading.value && (route.query.key || route.query.id) && !target.value && !attendanceData.value
 )
 
 // Seed the form once the target resolves — the list arrives asynchronously, so

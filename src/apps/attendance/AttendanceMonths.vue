@@ -1,9 +1,12 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
+import { DownloadSimple } from '../../icons'
 import AppScreen from '../../components/appframe/AppScreen.vue'
 import ListGroup from '../../components/appframe/ListGroup.vue'
 import ListRow from '../../components/appframe/ListRow.vue'
 import { useAttendanceOverview } from '../../composables/useAttendanceOverview'
+import { useToast } from '../../composables/useToast'
+import { yearsCounted } from '../../utils/attendanceYear'
 
 // How many different people the church saw, month by month.
 //
@@ -13,7 +16,27 @@ import { useAttendanceOverview } from '../../composables/useAttendanceOverview'
 // seen at all in a month is the one figure that is about the whole church —
 // and set against the roll, it says how much of the church is still coming.
 
-const { loading, months, stats } = useAttendanceOverview()
+const { loading, months, stats, recorded, members } = useAttendanceOverview()
+const toast = useToast()
+
+// A year at a time to a spreadsheet, for the annual report and the questions a
+// screen of months cannot answer: who came to which Sunday.
+const years = computed(() => yearsCounted(recorded.value))
+const exporting = ref('')
+const download = async (year) => {
+  if (exporting.value) return
+  exporting.value = year
+  try {
+    // The spreadsheet library is large, so it is fetched only when asked for.
+    const { exportAttendanceYear } = await import('../../utils/attendanceExport')
+    exportAttendanceYear(recorded.value, members.value, year)
+  } catch (error) {
+    console.error('Error exporting attendance:', error)
+    toast.error('Could not make that spreadsheet. Please try again.')
+  } finally {
+    exporting.value = ''
+  }
+}
 
 // Each month's bar is against the busiest month shown, so the months can be
 // read against each other rather than against a roll nobody fills.
@@ -58,6 +81,26 @@ const subtitle = computed(() => {
 
     <ListGroup v-else>
       <ListRow title="Nothing counted yet" muted />
+    </ListGroup>
+
+    <ListGroup
+      v-if="!loading && years.length"
+      class="mt-5"
+      title="Take it to Excel"
+      note="Every gathering, how often each person came, and who was at each one."
+    >
+      <ListRow
+        v-for="entry in years"
+        :key="entry.year"
+        :title="entry.year"
+        :subtitle="`${entry.gatherings} ${entry.gatherings === 1 ? 'gathering' : 'gatherings'}`"
+        no-chevron
+        @click="download(entry.year)"
+      >
+        <template #trailing>
+          <DownloadSimple class="size-5 shrink-0 text-gray-400 dark:text-gray-500" />
+        </template>
+      </ListRow>
     </ListGroup>
   </AppScreen>
 </template>

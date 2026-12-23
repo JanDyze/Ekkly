@@ -47,8 +47,15 @@ function trayIcon(def, event) {
  * notification is for particular people.
  */
 async function loadTargets(church, kind, audience, recipients = null) {
-  const snap = await church.collection("fcmTokens").select("uid").get();
+  const [snap, access] = await Promise.all([
+    church.collection("fcmTokens").select("uid").get(),
+    church.collection("access").select().get(),
+  ]);
+  // Somebody removed from the church keeps the app on their phone, and their
+  // token with it. Without this they went on being told whom to pray for.
+  const inChurch = new Set(access.docs.map((d) => d.id));
   return snap.docs
+    .filter((d) => !d.data().uid || inChurch.has(d.data().uid) || audience.isAdmin(d.data().uid))
     .filter((d) => !recipients || recipients.has(d.data().uid))
     .filter((d) => canReceive(kind, audience.contextFor(d.data().uid)))
     .map((d) => d.id);
@@ -79,8 +86,14 @@ async function pruneTokens(church, tokens) {
   await batch.commit();
 }
 
-/** Trims the history to HISTORY_LIMIT, oldest first. */
+/**
+ * Trims the history to HISTORY_LIMIT, oldest first. Only now and then: finding
+ * what is past the limit is charged for everything before it, two hundred
+ * reads, which is too much to pay for every push, and a few extra lines of
+ * history between trims harm nobody.
+ */
 async function pruneHistory(church) {
+  if (Math.random() > 0.05) return;
   try {
     const snap = await church
       .collection("notifications")

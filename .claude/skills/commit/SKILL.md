@@ -23,6 +23,9 @@ git diff --stat
 Read enough of the diff to describe it truthfully. Never write a message from
 the file list alone.
 
+Run `npm run lint` and `npm test` alongside the build: lint is what finds a
+name in a template that nothing defines.
+
 **`npm run build` passing does not mean a Vue change works.** An SFC compiles
 happily with an undefined identifier in its template, or a `const` used above
 where it is declared inside an immediate watcher — both fail only when the

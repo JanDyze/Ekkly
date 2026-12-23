@@ -27,6 +27,7 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  saving: { type: Boolean, default: false },
   taskData: {
     type: Object,
     default: () => ({}),
@@ -313,7 +314,7 @@ useFocusTrap(dialogRef, () => props.show, handleCancel)
             </button>
             <button
               @click="handleSave"
-              :disabled="!isFormValid"
+              :disabled="!isFormValid || saving"
               :class="[
                 'flex items-center gap-2 rounded-lg px-4 py-2 transition-colors',
                 isFormValid
@@ -322,7 +323,7 @@ useFocusTrap(dialogRef, () => props.show, handleCancel)
               ]"
             >
               <Save class="h-4 w-4" />
-              {{ isEdit ? 'Update' : 'Save' }}
+              {{ saving ? 'Saving…' : isEdit ? 'Update' : 'Save' }}
             </button>
           </div>
         </div>

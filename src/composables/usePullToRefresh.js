@@ -1,4 +1,4 @@
-import { computed, onScopeDispose, readonly, ref } from 'vue'
+import { computed, readonly, ref } from 'vue'
 
 /**
  * Pull-to-refresh, ours rather than the browser's.
@@ -56,21 +56,6 @@ const armed = ref(false)
 let armTimer = null
 
 let handler = null
-
-/**
- * Views with their own way to reload — a Firestore re-fetch, a re-query —
- * register it here and the gesture calls that instead of reloading the page.
- * Returns its own unregister, and ties itself to the calling component's
- * scope so leaving the view cannot leave a stale handler behind.
- */
-export const onPullToRefresh = (fn) => {
-  handler = fn
-  const off = () => {
-    if (handler === fn) handler = null
-  }
-  onScopeDispose(off)
-  return off
-}
 
 const disarm = () => {
   clearTimeout(armTimer)

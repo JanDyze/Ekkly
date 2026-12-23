@@ -22,7 +22,6 @@ import { openPageSearch } from "../composables/usePageSearch";
 import { usePermissions } from "../composables/usePermissions";
 import { useAppSettings } from "../composables/useAppSettings";
 import { useTrail, clearTrail } from "../composables/useTrail";
-import { canReceive } from "../../lib/notifications";
 import { notificationIcon, toneClass } from "../utils/notificationIcons";
 import { getFullName } from "../utils/memberUtils";
 import ClaimMemberSheet from "./auth/ClaimMemberSheet.vue";
@@ -79,7 +78,7 @@ const currentApp = computed(() => {
 
 // Notifications panel + history
 const isNotifOpen = ref(false);
-const { isAdmin, capabilities } = usePermissions();
+const { isAdmin } = usePermissions();
 const { visibleNotifications, unreadCount, markSeen } = useNotificationFeed();
 
 const toggleNotifPanel = () => {
@@ -101,12 +100,6 @@ const openNotification = (n) => {
   const url = n.url || "/";
   if (url.startsWith("http")) window.open(url, "_blank");
   else router.push(url);
-};
-
-const isMenuOpen = ref(false);
-
-const toggleMenu = () => {
-  isMenuOpen.value = !isMenuOpen.value;
 };
 
 // Inside an app of its own (meta.frame: 'app'), this bar is that app's name and

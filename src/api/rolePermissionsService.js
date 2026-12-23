@@ -1,5 +1,5 @@
 import { db } from './firebase'
-import { collection, doc, setDoc, deleteDoc, onSnapshot, Timestamp } from './firestore'
+import { collection, doc, setDoc, onSnapshot, Timestamp } from './firestore'
 import { syncCapabilities } from './userAccountsService'
 
 // One document per ministry tag, keyed by the tag name exactly as it appears
@@ -32,10 +32,5 @@ export const setRolePermissions = async (tag, capabilities, updatedBy) => {
   })
   // What the ministry may do is stored on each of its people's access too,
   // for the database rules (lib/caps.js); not awaited, the rules catch up.
-  syncCapabilities()
-}
-
-export const clearRolePermissions = async (tag) => {
-  await deleteDoc(doc(db, ROLES_COLLECTION, tag))
   syncCapabilities()
 }

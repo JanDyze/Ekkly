@@ -28,6 +28,7 @@ import { useMediaQuery } from '../composables/useMediaQuery'
 import { useMentionPicker } from '../composables/useMentionPicker'
 import { useLiveHighlights } from '../composables/useLiveHighlights'
 import { useScrollLock } from '../composables/useScrollLock'
+import { blankStructure, withoutAgendaItem } from '../utils/minuteStructure'
 
 const route = useRoute()
 const router = useRouter()
@@ -293,6 +294,7 @@ const handleDelete = () => {
         router.replace({ name: 'MinutesMeetings' })
       } catch (error) {
         console.error('Error deleting minute:', error)
+        showToastNotification('Could not delete these minutes. Please try again.', 'error')
       }
     }
   }
@@ -350,10 +352,12 @@ const handleAddAgendaSubmit = async () => {
     closeAddAgendaModal()
   } catch (error) {
     console.error('Error adding agenda item:', error)
+    showToastNotification('Could not add that item. Please try again.', 'error')
   }
 }
 
 const handleAgendaNameDblClick = (index) => {
+  if (!canEditMinute.value) return
   editingAgendaIndex.value = index
   editingAgendaName.value = currentStructure.value.agenda[index] || ''
 }
@@ -394,42 +398,36 @@ const handleAgendaNameBlur = async (index) => {
   }
 }
 
+// Asked first: an item takes everything written under it with it.
+const askToDeleteAgendaItem = (index) => {
+  const title = currentStructure.value.agenda?.[index]
+  if (!canEditMinute.value || title === undefined) return
+  confirmationConfig.value = {
+    title: 'Delete this item',
+    message: `Delete "${title}" and the notes under it? This cannot be undone.`,
+    confirmText: 'Delete',
+    cancelText: 'Cancel',
+    confirmButtonClass: 'bg-red-600 text-white hover:bg-red-700',
+    onConfirm: () => {
+      // Somebody else may have moved the list while the question was up.
+      if (currentStructure.value.agenda?.[index] !== title) {
+        showToastNotification('The agenda has changed. Please try again.', 'error')
+        return
+      }
+      handleDeleteAgendaItem(index)
+    },
+  }
+  showConfirmation.value = true
+}
+
 const handleDeleteAgendaItem = async (index) => {
   if (!minute.value) return
   
   try {
-    const currentStructure = minute.value.structure || {
-      agenda: [],
-      discussions: {},
-      decisions: {},
-      actionItems: []
-    }
-    
-    const newAgenda = currentStructure.agenda.filter((_, i) => i !== index)
-    const newDiscussions = { ...currentStructure.discussions }
-    const newDecisions = { ...currentStructure.decisions }
-    
-    // Remove discussions and decisions for deleted item and reindex
-    const updatedDiscussions = {}
-    const updatedDecisions = {}
-    newAgenda.forEach((_, newIndex) => {
-      const oldIndex = newIndex >= index ? newIndex + 1 : newIndex
-      if (newDiscussions[oldIndex] !== undefined) {
-        updatedDiscussions[newIndex] = newDiscussions[oldIndex]
-      }
-      if (newDecisions[oldIndex] !== undefined) {
-        updatedDecisions[newIndex] = newDecisions[oldIndex]
-      }
-    })
-    
-    await updateMinuteInFirestore(minute.value, {
-      structure: {
-        ...currentStructure,
-        agenda: newAgenda,
-        discussions: updatedDiscussions,
-        decisions: updatedDecisions
-      }
-    })
+    const structure = withoutAgendaItem(minute.value.structure || blankStructure(), index)
+    const newAgenda = structure.agenda
+
+    await updateMinuteInFirestore(minute.value, { structure })
     
     // Select summary or first agenda item
     if (newAgenda.length > 0) {
@@ -621,6 +619,26 @@ const handleToggleAttendee = async (memberId) => {
   }
 }
 
+/**
+ * Everybody in the group at once. One write with all of them: a write each
+ * started from the same list, so the last to land undid the others and "All
+ * present" marked one person.
+ */
+const handleMarkPresent = async (memberIds) => {
+  if (!minute.value || !canEditMinute.value || !memberIds.length) return
+  const attendees = [...new Set([...(minute.value.attendees || []), ...memberIds].map(String))]
+
+  savingAttendance.value = true
+  try {
+    await updateMinuteInFirestore(minute.value, { attendees })
+  } catch (error) {
+    console.error('Error saving attendance:', error)
+    showToastNotification('Could not save that. Try again.', 'error')
+  } finally {
+    savingAttendance.value = false
+  }
+}
+
 /* -------------------------------------------------------- who this is for */
 
 // Both of these come from utils/audience.js rather than being worked out here:
@@ -635,6 +653,7 @@ const handleAttendanceTag = async (tag) => {
     await updateMinuteInFirestore(minute.value, { attendanceTag: tag })
   } catch (error) {
     console.error('Error saving the attendance group:', error)
+    showToastNotification('Could not change who this meeting is for. Please try again.', 'error')
   }
 }
 
@@ -720,11 +739,11 @@ const pendingComments = (scope) =>
  * leave a page nobody can account for — and would quietly stop being applied
  * on the rewrite after next.
  */
-const markCommentsApplied = (scope) => {
+const markCommentsApplied = (scope, comments = {}) => {
   const stamp = new Date().toISOString()
   return {
-    ...allComments.value,
-    [scope]: (allComments.value[scope] || []).map((comment) =>
+    ...comments,
+    [scope]: (comments[scope] || []).map((comment) =>
       comment.appliedAt ? comment : { ...comment, appliedAt: stamp }
     ),
   }
@@ -808,6 +827,7 @@ const isEditingNotes = computed(() => editingContentIndex.value !== null)
 const liveHighlights = useLiveHighlights(editableContentRef, markOptions, isEditingNotes)
 
 const handleContentClick = (index) => {
+  if (!canEditMinute.value) return
   // Toggle edit mode: if already editing this index, exit edit mode (blur)
   if (editingContentIndex.value === index) {
     const editableDiv = document.querySelector(`[data-editing-index="${index}"]`)
@@ -870,10 +890,15 @@ const handleContentBlur = async (index) => {
       }
     })
     
-    editingContentIndex.value = null
-    editingContent.value = ''
+    // Unless another item was opened while this one was being saved: that one
+    // is being typed in now, and closing it would lose what is in it.
+    if (editingContentIndex.value === index) {
+      editingContentIndex.value = null
+      editingContent.value = ''
+    }
   } catch (error) {
     console.error('Error saving content:', error)
+    showToastNotification('Could not save those notes. They are still here; tap outside them to try again.', 'error')
   }
 }
 
@@ -943,6 +968,12 @@ const copyRawContent = async () => {
   }
 }
 
+/** A minute's structure as the live list has it, even once the page has moved on. */
+const liveStructureOf = (target) => {
+  const id = target.firestoreId || target.id
+  return minutes.value.find((m) => (m.firestoreId || m.id) === id)?.structure || target.structure || blankStructure()
+}
+
 const enhanceMinutes = async () => {
   if (!currentAgendaItem.value || isEnhancing.value) return
   
@@ -965,21 +996,8 @@ const enhanceMinutes = async () => {
     // thrown away before the model that had to organise them ever saw it.
     const plainText = isStoredHtml(rawNotes) ? htmlToMarkdown(rawNotes) : rawNotes
 
-    // Save original notes to rawDiscussions if not already saved
-    const currentStructure = minute.value.structure || {
-      agenda: [],
-      discussions: {},
-      decisions: {},
-      actionItems: [],
-      rawDiscussions: {}
-    }
-    
-    // Only save to rawDiscussions if it doesn't already exist (preserve first version)
-    const rawDiscussions = { ...(currentStructure.rawDiscussions || {}) }
-    if (!rawDiscussions[index]) {
-      rawDiscussions[index] = rawNotes // Save original before enhancement
-    }
-    
+    const target = minute.value
+
     // Enhance the notes (returns markdown, streamed so the page can show it).
     // The notes for the rewrite go with it, so a correction made against the
     // last draft is applied to this one instead of being written over.
@@ -995,16 +1013,21 @@ const enhanceMinutes = async () => {
     // Convert markdown to HTML for display
     const enhancedHtml = markdownToHtml(enhancedMarkdown)
     
-    // Save markdown to Firestore (store as markdown, render as HTML)
-    const newDiscussions = { ...currentStructure.discussions }
-    newDiscussions[index] = enhancedMarkdown // Store markdown
-    
-    await updateMinuteInFirestore(minute.value, {
+    // Put into the minute as it stands now, not as it stood when the writing
+    // started: that was the better part of a minute ago, and somebody has been
+    // taking notes on the next item since.
+    const live = liveStructureOf(target)
+    if (live.agenda?.[index] !== agendaTitle) {
+      throw new Error('The agenda changed while this was being written, so it was not saved. Please try again.')
+    }
+
+    await updateMinuteInFirestore(target, {
       structure: {
-        ...currentStructure,
-        discussions: newDiscussions,
-        rawDiscussions: rawDiscussions, // Preserve original notes
-        comments: markCommentsApplied(String(index)),
+        ...live,
+        discussions: { ...live.discussions, [index]: enhancedMarkdown }, // Store markdown
+        // The notes as first typed, kept once and never replaced.
+        rawDiscussions: { ...live.rawDiscussions, [index]: live.rawDiscussions?.[index] || rawNotes },
+        comments: markCommentsApplied(String(index), live.comments),
       }
     })
     
@@ -1075,6 +1098,7 @@ const revertToOriginalNotes = async () => {
 const enhanceOverallSummary = async () => {
   if (!minute.value || isEnhancingOverall.value) return
   
+  const target = minute.value
   const structure = currentStructure.value
   if (!structure.agenda || structure.agenda.length === 0) {
     showToastNotification('Please add agenda items first before enhancing overall summary', 'error')
@@ -1133,12 +1157,13 @@ const enhanceOverallSummary = async () => {
       throw new Error('AI returned empty summary')
     }
     
-    // Save to Firestore
-    await updateMinuteInFirestore(minute.value, {
+    // Into the minute as it stands now (see enhanceMinutes).
+    const live = liveStructureOf(target)
+    await updateMinuteInFirestore(target, {
       structure: {
-        ...structure,
+        ...live,
         overallSummary: enhancedMarkdown, // Store markdown
-        comments: markCommentsApplied('overall'),
+        comments: markCommentsApplied('overall', live.comments),
       }
     })
     
@@ -1164,10 +1189,9 @@ onMounted(() => {
   }
 })
 
-watch(() => minute.value, (newMinute, oldMinute) => {
+watch(() => minute.value, (newMinute) => {
   // Only reset if it's a different minute (by ID), not just an update
   const newMinuteId = newMinute?.id || newMinute?.firestoreId
-  const oldMinuteId = oldMinute?.id || oldMinute?.firestoreId
   
   if (newMinuteId && newMinuteId !== currentMinuteId.value) {
     // Different minute loaded - reset to summary
@@ -1246,6 +1270,7 @@ watch(() => minute.value, (newMinute, oldMinute) => {
             <Download class="h-4.5 w-4.5" />
           </button>
           <button
+            v-if="canEditMinute"
             @click="handleDelete"
             class="rounded-lg p-2 text-red-600 transition-colors hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20"
             title="Delete these minutes"
@@ -1287,6 +1312,7 @@ watch(() => minute.value, (newMinute, oldMinute) => {
               Agenda Items
             </h2>
             <button
+              v-if="canEditMinute"
               @click="handleAddAgendaClick"
               class="p-1.5 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700 text-primary transition-colors"
               title="Add agenda item"
@@ -1399,8 +1425,9 @@ watch(() => minute.value, (newMinute, oldMinute) => {
               <h2
                 v-else
                 @dblclick="handleAgendaNameDblClick(currentAgendaItem.index)"
-                class="min-w-0 flex-1 cursor-text truncate text-sm font-bold text-gray-900 transition-colors hover:text-primary sm:text-base dark:text-white"
-                title="Double-click to rename"
+                class="min-w-0 flex-1 truncate text-sm font-bold text-gray-900 sm:text-base dark:text-white"
+                :class="canEditMinute ? 'cursor-text transition-colors hover:text-primary' : ''"
+                :title="canEditMinute ? 'Double-click to rename' : ''"
               >
                 <span class="text-gray-400 dark:text-gray-500">
                   {{ toRomanNumeral(currentAgendaItem.index + 1) }}.
@@ -1527,7 +1554,7 @@ watch(() => minute.value, (newMinute, oldMinute) => {
                 }"
               >
                 <div v-if="agendaHtml" v-html="agendaHtml"></div>
-                <div v-else class="select-none">Click to add notes...</div>
+                <div v-else class="select-none">{{ canEditMinute ? 'Click to add notes...' : 'No notes yet.' }}</div>
               </div>
 
               <p
@@ -1612,6 +1639,7 @@ watch(() => minute.value, (newMinute, oldMinute) => {
         :tag="attendanceTag"
         @close="showAttendeesDrawer = false"
         @toggle="handleToggleAttendee"
+        @mark-present="handleMarkPresent"
         @update:tag="handleAttendanceTag"
       />
 
@@ -1710,7 +1738,7 @@ watch(() => minute.value, (newMinute, oldMinute) => {
             Copy as text
           </button>
           <button
-            v-if="currentStructure.rawDiscussions?.[currentAgendaItem.index]"
+            v-if="canEditMinute && currentStructure.rawDiscussions?.[currentAgendaItem.index]"
             @click="itemMenuOpen = false; revertToOriginalNotes()"
             class="flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700"
           >
@@ -1719,7 +1747,7 @@ watch(() => minute.value, (newMinute, oldMinute) => {
           </button>
           <button
             v-if="canEditMinute"
-            @click="itemMenuOpen = false; handleDeleteAgendaItem(currentAgendaItem.index)"
+            @click="itemMenuOpen = false; askToDeleteAgendaItem(currentAgendaItem.index)"
             class="flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-sm text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20"
           >
             <Trash2 class="h-4 w-4 shrink-0" />

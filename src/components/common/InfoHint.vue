@@ -9,7 +9,7 @@
 import { onBeforeUnmount, ref, watch } from 'vue'
 import { Info } from '../../icons'
 
-const props = defineProps({
+defineProps({
   text: { type: String, required: true },
   /** What the button says it explains, for a screen reader. */
   label: { type: String, default: '' },

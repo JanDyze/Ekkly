@@ -236,7 +236,11 @@ watch(
   { immediate: true }
 )
 
+// A second press while the first is on its way would save it twice.
+const saving = ref(false)
 const saveConcern = async () => {
+  if (saving.value) return
+  saving.value = true
   try {
     if (showEdit.value && editing.value) {
       await updateConcern(editing.value, form.value)
@@ -247,6 +251,8 @@ const saveConcern = async () => {
   } catch (error) {
     console.error('Error saving prayer concern:', error)
     toast.error('Could not save that prayer concern. Please try again.')
+  } finally {
+    saving.value = false
   }
 }
 
@@ -369,6 +375,7 @@ const confirmDelete = async () => {
         :read-only="!canEdit"
         :can-delete="canEdit"
         :concern-data="form"
+        :saving="saving"
         @update:show="(open) => { if (!open) closeDrawer() }"
         @update:concern-data="form = $event"
         @save="saveConcern"

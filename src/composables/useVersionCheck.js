@@ -1,5 +1,13 @@
-import { ref, computed } from 'vue'
-import { versionHistory } from '../data/versionHistory'
+import { ref, shallowRef, computed } from 'vue'
+
+// Every release's notes, fetched only when there is something to show from
+// them. They grow with each release and are read once, so they are not part of
+// what every launch downloads and parses.
+const versionHistory = shallowRef([])
+const loadHistory = async () => {
+  if (versionHistory.value.length) return
+  versionHistory.value = (await import('../data/versionHistory')).versionHistory
+}
 
 // package.json is the one version that matters; vite.config.js hands it over as
 // __APP_VERSION__ at build time. Reading it from anywhere else invites a
@@ -44,7 +52,7 @@ const compareVersions = (a, b) => {
 // find.
 const unseenReleases = computed(() => {
   if (!lastSeenVersion.value) return []
-  return versionHistory.filter((r) => compareVersions(r.version, lastSeenVersion.value) > 0)
+  return versionHistory.value.filter((r) => compareVersions(r.version, lastSeenVersion.value) > 0)
 })
 
 const hasUnseenReleases = computed(() => unseenReleases.value.length > 0)
@@ -58,7 +66,7 @@ const releasesToShow = computed(() => {
   // Newest entry at or below the running build. Not simply the newest entry:
   // a release that went unlisted here would otherwise present the notes of a
   // version this install is not yet on.
-  const current = versionHistory.find((r) => compareVersions(r.version, currentVersion) <= 0)
+  const current = versionHistory.value.find((r) => compareVersions(r.version, currentVersion) <= 0)
   return current ? [current] : []
 })
 
@@ -72,8 +80,10 @@ export function useVersionCheck() {
     }
   }
 
-  const open = () => {
-    isOpen.value = true
+  const open = async () => {
+    // Offline before the notes were ever fetched: nothing to open.
+    await loadHistory().catch(() => {})
+    if (versionHistory.value.length) isOpen.value = true
   }
 
   const close = () => {
@@ -84,11 +94,13 @@ export function useVersionCheck() {
   // A fresh install has nothing to catch up on: telling a first-time user
   // what changed since a version they never ran is noise. Record where they
   // came in and stay quiet.
-  const checkOnLaunch = () => {
+  const checkOnLaunch = async () => {
     if (!lastSeenVersion.value) {
       markSeen()
       return
     }
+    if (lastSeenVersion.value === currentVersion) return
+    await loadHistory().catch(() => {})
     if (hasUnseenReleases.value) open()
   }
 

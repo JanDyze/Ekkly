@@ -41,8 +41,6 @@ const { loading, today, canEdit, myMemberId, open, mine, byMinistry } = useTasks
 const { myMember } = usePermissions()
 const { user } = useAuth()
 
-const plural = (n, one, many) => `${n.toLocaleString()} ${n === 1 ? one : many}`
-
 /** Who the app records as having added or ticked something. */
 const meAs = computed(() => ({
   uid: user.value?.uid || '',

@@ -243,7 +243,11 @@ const quickAdd = async ({ title: taskTitle, dueDate, ministry, assigneeIds, assi
   }
 }
 
+// A second press while the first is on its way would save it twice.
+const saving = ref(false)
 const saveTask = async () => {
+  if (saving.value) return
+  saving.value = true
   try {
     if (showEditTask.value && editingTask.value) {
       // Everything the drawer edits, and nothing it does not: the tick and who
@@ -258,6 +262,8 @@ const saveTask = async () => {
   } catch (error) {
     console.error('Error saving task:', error)
     toast.error('Could not save that task. Please try again.')
+  } finally {
+    saving.value = false
   }
 }
 
@@ -485,6 +491,7 @@ const emptyLine = computed(() => {
         :show="showAddTask || showEditTask"
         :is-edit="showEditTask"
         :task-data="taskForm"
+        :saving="saving"
         :can-delete="canEdit"
         @update:show="(open) => { if (!open) closeDrawer() }"
         @update:task-data="taskForm = $event"

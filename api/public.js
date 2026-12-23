@@ -217,6 +217,10 @@ const publicGatherings = ({ events, schedules }, today) => {
       if (PRIVATE_TYPES.has(String(row.type || "").toLowerCase())) return false;
       if (row.scheduleId && privateSchedules.has(row.scheduleId)) return false;
       if (row.firestoreId && privateEvents.has(row.firestoreId)) return false;
+      // One date of a private series, changed on its own, is no less private.
+      // Its id is the generated one it stands in for: recurring-<schedule>-<date>.
+      const series = String(row.overrideOf || "").match(/^recurring-(.+)-\d{4}-\d{2}-\d{2}$/)?.[1];
+      if (series && privateSchedules.has(series)) return false;
       if (row.scheduleId) {
         if (seenSeries.has(row.scheduleId)) return false;
         seenSeries.add(row.scheduleId);

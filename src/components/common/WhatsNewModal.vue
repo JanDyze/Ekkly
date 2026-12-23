@@ -14,7 +14,7 @@ const expandedVersion = ref(null)
 
 const openAll = () => {
   showAll.value = true
-  expandedVersion.value = versionHistory[0]?.version ?? null
+  expandedVersion.value = versionHistory.value[0]?.version ?? null
 }
 
 const toggle = (version) => {
@@ -33,7 +33,7 @@ useFocusTrap(dialogRef, isOpen, dismiss)
 // Reached two ways, and it should not tell someone who came looking that
 // something has changed when nothing has.
 const subtitle = computed(() => {
-  if (showAll.value) return `${versionHistory.length} releases so far`
+  if (showAll.value) return `${versionHistory.value.length} releases so far`
   if (!hasUnseenReleases.value) return `You're on the latest version, v${currentVersion}`
   if (releasesToShow.value.length > 1)
     return `${releasesToShow.value.length} updates since you were last here`

@@ -75,6 +75,9 @@ const statementSheet = (statement) => {
     [text('Cash position', styles.header), text('', styles.header)],
     [text('Opening — on hand', styles.line), money(statement.opening.cash)],
     [text('Opening — in bank', styles.line), money(statement.opening.bank)],
+    ...(statement.beforeOpening === null
+      ? []
+      : [[text('Of the above, already in the opening balance', styles.line), money(statement.beforeOpening)]]),
     [text('Closing — on hand', styles.line), money(statement.closing.cash)],
     [text('Closing — in bank', styles.line), money(statement.closing.bank)],
     [text('Closing total', styles.group), money(statement.closing.total, styles.amountBold)],
@@ -103,6 +106,9 @@ const entriesSheet = (entries) => {
       text('Account', styles.header),
       text('In', styles.header),
       text('Out', styles.header),
+      // A column of its own: in In or Out it would be added into the totals,
+      // and left out, the cash and bank closings cannot be traced.
+      text('Transfer', styles.header),
     ],
   ]
 
@@ -119,6 +125,7 @@ const entriesSheet = (entries) => {
       text(where, styles.line),
       entry.direction === 'in' ? money(entry.amount) : text('', styles.line),
       entry.direction === 'out' ? money(entry.amount) : text('', styles.line),
+      entry.direction === 'transfer' ? money(entry.amount) : text('', styles.line),
     ])
   }
 

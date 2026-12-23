@@ -329,9 +329,6 @@ export const ticketQueryContext = (ticket, query) => {
 export const orderOf = (ticket) =>
   typeof ticket?.order === 'number' ? ticket.order : Number.MAX_SAFE_INTEGER
 
-export const compareTickets = (a, b) =>
-  orderOf(a) - orderOf(b) || (b.createdAt?.getTime?.() || 0) - (a.createdAt?.getTime?.() || 0)
-
 /** Most recently closed first — the only order a closed pile is read in. */
 export const compareClosed = (a, b) => (b.doneAt?.getTime?.() || 0) - (a.doneAt?.getTime?.() || 0)
 

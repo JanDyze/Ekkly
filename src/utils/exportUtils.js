@@ -5,6 +5,7 @@ import { fitColumns } from './sheetColumns';
 import { compareMembers } from '../composables/useMemberSorting';
 import { ageOf } from './ageBands';
 import { formatBirthday, isYearless } from './memberUtils';
+import { todayKey } from './taskUtils';
 
 // Every column a sheet can carry, in the order they are laid out. Exported so
 // the dialog offers exactly these and the two cannot drift apart.
@@ -302,13 +303,8 @@ export const exportToExcel = (members, config) => {
 
   // Generate filename
   const prefix = (getChurchIdentity().shortName || "Church").replace(/[^\w-]+/g, "_");
-  const filename = `${prefix}_People_${new Date().toISOString().split("T")[0]}.xlsx`;
+  const filename = `${prefix}_People_${todayKey()}.xlsx`;
 
   // Download
   XLSX.writeFile(wb, filename);
-};
-
-// Legacy export (kept for compatibility)
-export const exportToCSV = (members, config) => {
-  exportToExcel(members, config);
 };

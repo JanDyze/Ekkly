@@ -8,6 +8,7 @@ import { useAuth } from '../../composables/useAuth'
 import { useToast } from '../../composables/useToast'
 import { formatMoney } from '../../utils/moneyUtils'
 import { shortDate } from '../../utils/planUtils'
+import { todayKey } from '../../utils/taskUtils'
 import { MONTHS_PER_YEAR_PAID } from '../../../lib/apps.js'
 import { cancelCardBilling, isCardPaymentAvailable, payByCard, syncCardBilling } from '../../api/paymentService'
 
@@ -37,7 +38,6 @@ const cycle = ref('month')
 const price = (centavos) => formatMoney(centavos)
 const amount = computed(() => (cycle.value === 'year' ? props.plan.monthly * MONTHS_PER_YEAR_PAID : props.plan.monthly))
 
-const todayKey = () => new Date().toISOString().slice(0, 10)
 const inTrial = computed(() => props.plan.status === 'trial' && props.plan.paidThrough > todayKey())
 
 const form = ref({ name: '', number: '', expiry: '', cvc: '' })

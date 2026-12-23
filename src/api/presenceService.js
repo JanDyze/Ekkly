@@ -5,10 +5,8 @@ import {
   setDoc,
   onSnapshot,
   query,
-  where,
   serverTimestamp,
   deleteDoc,
-  Timestamp,
   orderBy
 } from './firestore'
 

@@ -11,7 +11,7 @@ import { useSermons } from '../../composables/useSermons'
 import { useAuth } from '../../composables/useAuth'
 import { useToast } from '../../composables/useToast'
 import { useFocusTrap } from '../../composables/useFocusTrap'
-import { saveLineup } from '../../api/lineupsService'
+import { updateSundays } from '../../api/lineupsService'
 import { blankSunday } from '../../composables/useLineups'
 import { assignmentsOf } from '../../data/scheduleRoles'
 import { findRosterMember } from '../../utils/lineupUtils'
@@ -27,7 +27,7 @@ import { formatShortDate } from '../../utils/lineupUtils'
 // four times. It is the Sunday's theme, the same one the rota, the home and the
 // month's video show.
 
-const { loading, comingSundays, canPlanTeam, lineups, myRolesOn } = useScheduleOverview()
+const { loading, comingSundays, canPlanTeam, myRolesOn } = useScheduleOverview()
 const { members } = useMembers()
 const { sermonOn } = useSermons()
 const { user } = useAuth()
@@ -87,10 +87,15 @@ const applySeries = async () => {
     const byMonth = {}
     seriesDates.value.forEach((date) => (byMonth[date.slice(0, 7)] ||= []).push(date))
     for (const [month, dates] of Object.entries(byMonth)) {
-      const stored = lineups.value.find((m) => m.month === month)?.sundays || []
-      const byDate = new Map(stored.map((s) => [s.date, s]))
-      dates.forEach((date) => byDate.set(date, { ...(byDate.get(date) || blankSunday(date)), theme: title }))
-      await saveLineup(month, { sundays: [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date)) }, user.value)
+      await updateSundays(
+        month,
+        (stored) => {
+          const byDate = new Map(stored.map((s) => [s.date, s]))
+          dates.forEach((date) => byDate.set(date, { ...(byDate.get(date) || blankSunday(date)), theme: title }))
+          return [...byDate.values()]
+        },
+        user.value
+      )
     }
     toast.success(`"${title}" set for ${seriesDates.value.length} Sunday${seriesDates.value.length === 1 ? '' : 's'}`)
     seriesOpen.value = false

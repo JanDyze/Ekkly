@@ -98,9 +98,6 @@ const closeSearch = () => {
   searchQuery.value = ''
 }
 
-// Check if creating new (no event data and not editing)
-const isNewAttendance = computed(() => !props.eventData && !props.isEdit)
-
 // How many were expected, recounted from the roster as the record is written:
 // the tags are what a gathering is for, the number saved on it is only a
 // snapshot of them on the day.

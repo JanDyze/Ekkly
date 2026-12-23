@@ -33,14 +33,15 @@ installable PWA.
   are shared by every church: opening every screen as every role there once
   spent a day's reads in an hour and stopped every church's app until
   midnight Pacific.
-- `npm run dev:all` does not work and is not needed: `server.js` is a
-  leftover from the church app, saved as UTF-16 so Node cannot read it, and
-  nothing calls it.
-- `npm run build` regenerates icons, then builds. There is no linter, so a
-  clean build is the check. Run it before saying a change works.
+- `npm run build` regenerates icons, then builds; `npm run lint` finds what a
+  build cannot (a template naming something nothing defines, code left
+  behind), and nothing about style; `npm test` runs the sums and shapes in
+  `tests/`: the books, the calendar, minutes, imports. Run all three before
+  saying a change works. A function that works something out belongs in
+  `src/utils` or `lib` where a test can reach it.
 - `npm run test:rules` tries `firestore.rules` as each kind of person a church
   has (`scripts/test-rules.mjs`, on the Firestore emulator, Java 21 or later).
-  Run it after any change to the rules; it is the only test there is.
+  Run it after any change to the rules.
 - `/commit` and `/deploy` are project skills. Use them instead of committing,
   versioning or deploying by hand.
 - **Every finished change is committed, pushed and deployed straight away,
@@ -116,7 +117,12 @@ installable PWA.
 - **Icons come from `src/icons`, which is generated.** Import any Phosphor name
   (`import { Bell } from '../icons'`) and run `npm run build:icons`. Append
   `Fill` for the solid weight, `Bold` for the heavy one. Don't edit `src/icons/index.js` or import an
-  icon library (`@heroicons/vue` is installed but unused).
+  icon library.
+- **Ask with `confirm()` from `useConfirm.js`**, never `window.confirm`: it is
+  awaited and drawn as the app's own dialog. A page with something typed on
+  it guards leaving with `useLeaveGuard`.
+- **"Today" is the phone's day**: `todayKey()` (`src/utils/taskUtils.js`),
+  never `toISOString().slice(0, 10)`, which is yesterday until 8am in Manila.
 - **Schedules is planned by teams** (`src/data/scheduleTeams.js`): every role
   belongs to Worship, Preaching, Ushers or Welcome, and each team's planners
   (`worship.manage`, `preaching.manage`, `ushers.manage`,
@@ -240,8 +246,7 @@ screen that scrolls itself, like that grid, uses `AppScreen`'s `fill` (and
      the section shows once opened, and the deck already says what matters,
      so a tile that repeats them only makes the grid slower to read.
    Every app's home is built this way now, Presentation and Videos included
-   (the older `AppHero`, `AppActionsSheet` and `SectionGlyph` are no longer
-   on any home), and through one component, `AppHome`: hand it the deck's
+   (the older `AppHero` and `SectionGlyph` are no longer on any home), and through one component, `AppHome`: hand it the deck's
    `cards` and its `#card` slot, and the `doors`. Hand it `stats` too (the
    app's figures, each opening what it counts) and, where the app has a page
    that adds one, an `action`: in simple view `AppHome` is a plain

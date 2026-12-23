@@ -2,6 +2,7 @@ import { computed } from 'vue';
 import { useRecurringSchedules } from './useRecurringSchedules';
 import { getVisibleFrom } from '../api/recurringSchedulesService';
 import { expectedAttendance } from '../utils/audience';
+import { calendarYears } from '../utils/calendarYears';
 import { matchesOccurrence, occasionsOn, occurrenceTitle } from '../../lib/occurrences';
 
 function toDateString(date) {
@@ -19,7 +20,7 @@ function virtualIdFor(schedule, dateString) {
 
 /**
  * Expands the recurring schedules configured in Settings into calendar events
- * for the current year. Nothing is hardcoded here - if there are no schedules,
+ * for last year, this one and the next (utils/calendarYears.js). Nothing is hardcoded here - if there are no schedules,
  * no recurring events are generated.
  */
 export function useRecurringEvents(firestoreEvents = { value: [] }, members = { value: [] }) {
@@ -32,15 +33,18 @@ export function useRecurringEvents(firestoreEvents = { value: [] }, members = { 
   const expectedFor = (schedule) => expectedAttendance(schedule, members.value);
 
   const recurringEvents = computed(() => {
-    const currentYear = new Date().getFullYear();
-    const endDate = new Date(currentYear, 11, 31);
+    const years = calendarYears();
+    const endDate = new Date(years[years.length - 1], 11, 31);
+    // Looked up once per generated date, so a set rather than a search.
+    const overridden = new Set(firestoreEvents.value.map((e) => e.overrideOf).filter(Boolean));
     const events = [];
 
     schedules.value
       .filter((schedule) => schedule.enabled)
       .forEach((schedule) => {
-        // Walk to the first matching weekday of the year
-        const current = new Date(currentYear, 0, 1);
+        const attendees = expectedFor(schedule);
+        // Walk to the first matching weekday
+        const current = new Date(years[0], 0, 1);
         while (current.getDay() !== schedule.weekday) {
           current.setDate(current.getDate() + 1);
         }
@@ -56,11 +60,7 @@ export function useRecurringEvents(firestoreEvents = { value: [] }, members = { 
             const virtualId = virtualIdFor(schedule, dateString);
 
             // A saved event overriding this date replaces the generated one
-            const hasOverride = firestoreEvents.value.some(
-              (e) => e.overrideOf === virtualId
-            );
-
-            if (!hasOverride) {
+            if (!overridden.has(virtualId)) {
               // Communion on the first Sunday is the Sunday service, not a
               // second thing at the same hour: the occasion renames this
               // occurrence and leaves its id — and so its attendance record —
@@ -77,7 +77,7 @@ export function useRecurringEvents(firestoreEvents = { value: [] }, members = { 
                 time: schedule.time,
                 location: schedule.location,
                 description: schedule.description,
-                attendees: expectedFor(schedule),
+                attendees,
                 audienceTags: schedule.audienceTags || [],
                 excludeTags: schedule.excludeTags || [],
                 icon: schedule.icon,
@@ -101,17 +101,9 @@ export function useRecurringEvents(firestoreEvents = { value: [] }, members = { 
     return events;
   });
 
-  const getRecurringEventsForMonth = (year, month) => {
-    return recurringEvents.value.filter((event) => {
-      const eventDate = new Date(event.date);
-      return eventDate.getFullYear() === year && eventDate.getMonth() === month;
-    });
-  };
-
   return {
     schedules,
     loading,
     recurringEvents,
-    getRecurringEventsForMonth,
   };
 }

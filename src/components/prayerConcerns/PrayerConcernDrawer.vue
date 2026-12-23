@@ -25,6 +25,7 @@ const props = defineProps({
     type: Boolean,
     default: false
   },
+  saving: { type: Boolean, default: false },
   // Read, not edited: for someone who may see concerns but not change them.
   readOnly: {
     type: Boolean,
@@ -369,7 +370,7 @@ const LABEL = 'mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300'
           </button>
           <button
             @click="handleSave"
-            :disabled="!isFormValid"
+            :disabled="!isFormValid || saving"
             :class="[
               'px-4 py-2 rounded-lg transition-colors flex items-center gap-2',
               isFormValid
@@ -378,7 +379,7 @@ const LABEL = 'mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300'
             ]"
           >
             <Save class="h-4 w-4" />
-            {{ isEdit ? 'Update' : 'Save' }}
+            {{ saving ? 'Saving…' : isEdit ? 'Update' : 'Save' }}
           </button>
         </template>
       </div>

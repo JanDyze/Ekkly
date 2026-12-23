@@ -19,7 +19,9 @@
  */
 
 import { computed } from 'vue'
+import { useEvents } from './useEvents'
 import { useRecurringSchedules } from './useRecurringSchedules'
+import { isCalledOff } from '../../lib/eventStatus'
 import {
   DEFAULT_TIMEZONE,
   addDays,
@@ -44,6 +46,13 @@ const HORIZON_DAYS = 120
  */
 export function useScheduledMinutes(minutes = { value: [] }) {
   const { schedules } = useRecurringSchedules()
+  const { events } = useEvents()
+
+  // Dates somebody changed on the calendar, by the generated id they stand in
+  // for. A meeting called off or deleted there is not coming, and one given
+  // another time or place is at that one.
+  const changed = computed(() => new Map(events.value.filter((e) => e.overrideOf).map((e) => [e.overrideOf, e])))
+  const isOff = (event) => Boolean(event) && (event.hidden || isCalledOff(event))
 
   // Started occurrences, by the pair that identifies one. The minute carries
   // both fields rather than being looked up by its id, so a record that was
@@ -72,7 +81,8 @@ export function useScheduledMinutes(minutes = { value: [] }) {
       let date = today
       for (let day = 0; day <= HORIZON_DAYS; day += 1) {
         if (scheduleFallsOn(schedule, date)) {
-          if (!started.value.has(`${schedule.id}|${date}`)) {
+          const edit = changed.value.get(`recurring-${schedule.id}-${date}`)
+          if (!started.value.has(`${schedule.id}|${date}`) && !isOff(edit)) {
             const parsed = parseDateString(date)
             rows.push({
               // The calendar's own name for this occurrence. Only ever a list
@@ -85,9 +95,9 @@ export function useScheduledMinutes(minutes = { value: [] }) {
                 parsed ? occasionsOn(schedule, parsed) : []
               ),
               date,
-              startTime: schedule.time || '',
+              startTime: edit?.time || schedule.time || '',
               endTime: '',
-              location: schedule.location || '',
+              location: edit?.location || schedule.location || '',
               audienceTags: schedule.audienceTags || [],
               attendees: [],
               // What the list keys its ghost rendering off.
@@ -95,7 +105,7 @@ export function useScheduledMinutes(minutes = { value: [] }) {
             })
             break
           }
-          // Started already — keep walking, so a meeting minuted early still
+          // Started already, or not happening — keep walking, so a meeting minuted early still
           // surfaces the one after it.
         }
         date = addDays(date, 1)

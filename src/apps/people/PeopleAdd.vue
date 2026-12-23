@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import { useLeaveGuard } from '../../composables/useLeaveGuard'
 import { DownloadSimple, FileArrowUp, Plus, X } from '../../icons'
 import AppScreen from '../../components/appframe/AppScreen.vue'
 import BirthdayInput from '../../components/members/BirthdayInput.vue'
@@ -230,7 +231,11 @@ const save = async () => {
     // What was left out stays, to be fixed and added next.
     const left = rows.value.filter((row) => filled(row) && problemOf(row) === 'name')
     if (left.length) rows.value = left
-    else router.push({ name: 'Members' })
+    else {
+      // Nothing left to ask about on the way out.
+      rows.value = []
+      router.push({ name: 'Members' })
+    }
   } catch (error) {
     console.error('Error adding people:', error)
     toast.error('Could not add those people. Please try again.')
@@ -238,6 +243,12 @@ const save = async () => {
     saving.value = false
   }
 }
+
+// A sheet somebody pasted in, or half typed, is not lost to the back button.
+useLeaveGuard(() => {
+  const n = rows.value.filter(filled).length
+  return n ? `${n} ${n === 1 ? 'person has' : 'people have'} not been added yet.` : ''
+})
 
 /* -------------------------------------------------------------- looks */
 

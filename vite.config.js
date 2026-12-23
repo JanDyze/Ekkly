@@ -200,6 +200,8 @@ export default defineConfig(({ mode }) => (emulatorEnv(mode), {
           '**/embedWorker-*.js',
           '**/removeBackgroundWorker-*.js',
           'voice/**',
+          // The QR code's files are for downloading from its own page.
+          'brand-qr/**',
         ],
         navigateFallback: '/index.html',
         // /__/auth/ is Firebase's sign-in handler, reverse-proxied onto this
@@ -275,6 +277,23 @@ export default defineConfig(({ mode }) => (emulatorEnv(mode), {
       },
     }),
   ],
+  build: {
+    rollupOptions: {
+      output: {
+        // The libraries every screen needs, in files of their own. Bundled with
+        // the app they were downloaded again on every phone after every
+        // deploy, though they change only when a dependency is upgraded.
+        // Messaging and analytics are left out: they load after the page does.
+        manualChunks(id) {
+          if (/\/src\/icons\//.test(id)) return 'icons'
+          if (!id.includes('/node_modules/')) return
+          if (/\/node_modules\/(vue|@vue|vue-router)\//.test(id)) return 'vue'
+          if (/\/node_modules\/@?firebase\/(messaging|analytics|installations)\//.test(id)) return
+          if (/\/node_modules\/(firebase|@firebase|re2js|idb|tslib)\//.test(id)) return 'firebase'
+        },
+      },
+    },
+  },
   server: {
     // Bind to all interfaces so `npm run dev` is reachable from phones on the
     // same Wi-Fi without needing the --host flag every time

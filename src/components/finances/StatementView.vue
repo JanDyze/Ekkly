@@ -161,7 +161,8 @@ const isSurplus = computed(() => props.statement.net >= 0)
         <span class="text-right">{{ formatAmount(row.v.total) }}</span>
       </div>
       <p class="mt-2 text-[11px] text-gray-400 dark:text-gray-500">
-        Movement equals income minus expenses. Transfers between the tin and the bank move money
+        Movement equals income minus expenses<template v-if="statement.beforeOpening !== null">, less the
+        {{ formatAmount(statement.beforeOpening) }} dated before the opening balance, which already holds it</template>. Transfers between the tin and the bank move money
         without appearing above.
       </p>
     </section>

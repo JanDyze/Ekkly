@@ -13,7 +13,7 @@ import {
   ATTENDANCE_START_DATE,
   ATTENDANCE_SOURCES,
 } from '../../lib/attendance'
-import { readEventStatus, isCalledOff } from '../../lib/eventStatus'
+import { readEventStatus } from '../../lib/eventStatus'
 import {
   readExpectedAttendance,
   audienceTagsOf,
@@ -193,6 +193,13 @@ export function useAttendance() {
       // to record attendance for it would be asking about a gathering that was
       // deleted.
       if (event.hidden) return
+      // A birthday somebody edited or hid is a stored event too. It is still a
+      // birthday, not a gathering to count.
+      if (String(event.overrideOf || '').startsWith('birthday-')) return
+      // A weekly service recorded first and edited or called off afterwards:
+      // the count was saved under the generated date's own id, and the edit is
+      // a new document. It is the same gathering, and it has been counted.
+      if (event.overrideOf && recordedKeys.has(event.overrideOf)) return
       if (awaitsRecording(event.date)) {
         const eventId = event.firestoreId || event.id
         // Only add event if there's no attendance record for it
@@ -201,6 +208,9 @@ export function useAttendance() {
             id: `event-${eventId}`,
             firestoreId: eventId,
             eventId: eventId,
+            // The id its record is saved under, so the recorder still knows which
+            // gathering it is on once this row has become a saved one.
+            occurrenceKey: eventId,
             eventType: event.type || 'event',
             eventTitle: event.title || 'Event',
             date: event.date || '',

@@ -1,11 +1,4 @@
 import { ref, computed } from "vue";
-import {
-  getMessaging,
-  getToken,
-  deleteToken,
-  onMessage,
-  isSupported,
-} from "firebase/messaging";
 import { doc, setDoc, serverTimestamp } from '../api/firestore';
 import app, { db } from "../api/firebase";
 import { useToast } from "./useToast";
@@ -37,6 +30,9 @@ const permission = ref(
 const token = ref(null);
 const enabling = ref(false);
 let messagingInstance = null;
+// Firebase's messaging code, fetched after the app is on screen rather than
+// with it: nothing about a push has to be ready before the page is.
+let fcm = null;
 let foregroundBound = false;
 let serviceWorkerRegistration = null;
 
@@ -93,7 +89,12 @@ async function ensureFirebaseServiceWorker() {
 
 async function getMessagingIfSupported() {
   if (messagingInstance) return messagingInstance;
-  if (!(await isSupported().catch(() => false))) return null;
+  try {
+    fcm ||= await import("firebase/messaging");
+  } catch {
+    return null;
+  }
+  if (!(await fcm.isSupported().catch(() => false))) return null;
 
   try {
     await ensureFirebaseServiceWorker();
@@ -101,7 +102,7 @@ async function getMessagingIfSupported() {
     return null;
   }
 
-  messagingInstance = getMessaging(app);
+  messagingInstance = fcm.getMessaging(app);
   return messagingInstance;
 }
 
@@ -123,7 +124,7 @@ const isBrave = async () => {
 
 async function clearPushSubscriptions(messaging) {
   try {
-    await deleteToken(messaging);
+    await fcm.deleteToken(messaging);
   } catch {
     // No token to delete, or the delete call hit the same bad state
   }
@@ -169,7 +170,7 @@ export function useNotifications() {
   const bindForegroundHandler = (messaging) => {
     if (foregroundBound) return;
     foregroundBound = true;
-    onMessage(messaging, async (payload) => {
+    fcm.onMessage(messaging, async (payload) => {
       const n = payload.notification || payload.data || {};
       // A push with no title of its own is titled by the church it came from.
       const fallbackTitle = getChurchName() || "Ekkly";
@@ -209,7 +210,7 @@ export function useNotifications() {
 
     let fcmToken;
     try {
-      fcmToken = await getToken(messaging, {
+      fcmToken = await fcm.getToken(messaging, {
         vapidKey,
         ...(swReg ? { serviceWorkerRegistration: swReg } : {}),
       });

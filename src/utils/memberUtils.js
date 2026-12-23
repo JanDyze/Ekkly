@@ -58,33 +58,6 @@ export const getSexIconColor = (sex) => {
     : "text-pink-600 dark:text-pink-400";
 };
 
-export const getRelativeLabel = (relation) => {
-  const labels = {
-    brother: "Brother",
-    sister: "Sister",
-    spouse: "Spouse",
-    father: "Father",
-    mother: "Mother",
-    son: "Son",
-    daughter: "Daughter",
-  };
-  return labels[relation] || relation;
-};
-
-export const getFamilyRoleLabel = (role) => {
-  const labels = {
-    Father: "Father",
-    Mother: "Mother",
-    Spouse: "Spouse",
-    Child: "Child",
-    Son: "Son",
-    Daughter: "Daughter",
-    Brother: "Brother",
-    Sister: "Sister",
-  };
-  return labels[role] || role;
-};
-
 // Seed content ONLY: written into the memberTags collection once, the first
 // time an administrator opens the tags page on an empty database. After that
 // the collection is the sole source of truth, so a church can rename or delete
@@ -132,13 +105,6 @@ export const DEFAULT_MINISTRIES = [
   "Preacher",
   "SG Leader",
 ];
-
-/**
- * Retained under its old name for the one-off migration in
- * scripts/migrate-ministries.mjs, which needs to recognise which of a
- * member's existing `tags` were really ministries. Nothing else should use it.
- */
-export const LEGACY_MINISTRY_TAGS = DEFAULT_MINISTRIES;
 
 /**
  * The tags offered when assigning to a member: the ones registered in Settings,
@@ -213,14 +179,6 @@ export const formatBirthday = (dateOfBirth, { withYear = true } = {}) => {
   const year = withYear && parts.year ? parts.year : 2000;
   const options = withYear && parts.year ? { day: "numeric", month: "long", year: "numeric" } : { day: "numeric", month: "long" };
   return new Date(year, parts.month - 1, parts.day).toLocaleDateString(undefined, options);
-};
-
-// Returns "" rather than "Invalid Date" for missing/unparseable dates
-export const formatBirthDate = (dateOfBirth) => {
-  const parts = birthdayParts(dateOfBirth);
-  if (!parts) return "";
-  if (!parts.year) return formatBirthday(dateOfBirth, { withYear: false });
-  return new Date(parts.year, parts.month - 1, parts.day).toLocaleDateString();
 };
 
 export const calculateAgeFromDate = (dateOfBirth) => {

@@ -46,8 +46,11 @@ const blankForm = () => ({
 
 const form = ref(blankForm())
 
+// Filled as it opens, and again only for a different session. Watching the
+// session itself refilled it whenever anybody else saved, and when a save here
+// was refused, over whatever had been typed.
 watch(
-  () => [props.show, props.session],
+  () => [props.show, props.session?.firestoreId || props.session?.id],
   ([show]) => {
     if (!show) return
     if (props.session) {

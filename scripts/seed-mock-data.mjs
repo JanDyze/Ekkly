@@ -442,6 +442,8 @@ async function main() {
       const discussions = Object.fromEntries(items.map((a) => [a, pick(DISCUSS)]))
       const decisions = Object.fromEntries(items.filter(() => chance(0.7)).map((a) => [a, pick(DECIDE)]))
       const actions = some(ACTIONS, between(1, 3)).map((text) => ({ text, assignee: fullName(pick(adults)), due: day(between(7, 30), date) }))
+      // Stored by the item's place in the agenda, as the app stores them.
+      const byPlace = (byTitle) => Object.fromEntries(items.map((a, i) => [i, byTitle[a]]).filter(([, value]) => value))
       // Written up the way YUNIT writes a meeting up (api/enhance.js): each
       // item under its heading ending in what was decided, and who does what
       // as a table, which is where the app reads decisions and action items
@@ -469,9 +471,10 @@ async function main() {
         content: '',
         structure: {
           agenda: items,
-          discussions,
-          decisions,
-          actionItems: actions,
+          discussions: byPlace(discussions),
+          decisions: byPlace(decisions),
+          // The write-up's own table is where the app reads them from.
+          actionItems: [],
           overallSummary: writeUp,
           rawDiscussions: {},
         },

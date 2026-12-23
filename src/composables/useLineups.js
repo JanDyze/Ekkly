@@ -3,6 +3,7 @@ import {
   subscribeToLineup,
   subscribeToLineups,
   saveLineup,
+  updateSundays,
   deleteLineup,
 } from '../api/lineupsService'
 import { useAuth } from './useAuth'
@@ -85,23 +86,17 @@ export function useLineup(monthKey) {
   const status = computed(() => lineup.value?.status || 'draft')
   const isPublished = computed(() => status.value === 'published')
 
-  /** Writes the whole `sundays` array back — the plan is one document. */
-  const writeSundays = (next) =>
-    saveLineup(
+  /** Replace one service, keeping the rest of the month untouched. */
+  const saveSunday = (sunday) =>
+    updateSundays(
       unref(monthKey),
-      { sundays: next.filter((s) => s.date).sort((a, b) => a.date.localeCompare(b.date)) },
+      (stored) => [...stored.filter((s) => s.date !== sunday.date), sunday],
       user.value
     )
 
-  /** Replace one service, keeping the rest of the month untouched. */
-  const saveSunday = (sunday) => {
-    const rest = (lineup.value?.sundays || []).filter((s) => s.date !== sunday.date)
-    return writeSundays([...rest, sunday])
-  }
-
   /** Wipe one service back to unplanned; the slot itself stays on the page. */
   const clearSunday = (date) =>
-    writeSundays((lineup.value?.sundays || []).filter((s) => s.date !== date))
+    updateSundays(unref(monthKey), (stored) => stored.filter((s) => s.date !== date), user.value)
 
   const setStatus = (next) =>
     saveLineup(unref(monthKey), { status: next === 'published' ? 'published' : 'draft' }, user.value)

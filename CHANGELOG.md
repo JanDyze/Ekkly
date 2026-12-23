@@ -11,6 +11,67 @@ Dates are the commit dates of the work, not tag dates: versions 0.1.0 through
 0.6.0 are reconstructed from history, which had no tags. Tag them retroactively
 with `git tag -a v0.6.0 <sha>` if it ever matters; the shas are listed here.
 
+## [0.37.29] — 2026-12-24
+
+The schedule goes to the group chat in one tap, attendance goes to Excel, and
+the whole app was read through for the quiet kind of mistake.
+
+### Added
+
+- **Send the schedule to a chat.** A published month, or one Sunday, has
+  **Send to a chat**: who is doing what, as a message ready for Messenger,
+  Viber or WhatsApp. On a phone it opens the share sheet; on a computer it is
+  copied. A draft cannot be sent, and roles nobody has are left out.
+- **Attendance in Excel.** By month, in Attendance, has a spreadsheet for each
+  year: every gathering, how often each person came, and for each gathering
+  that repeats, who was at which one.
+- **2027's Philippine holidays** are on the calendar.
+
+### Changed
+
+- **Updates are a much smaller download.** The parts of the app that rarely
+  change are kept on the phone between updates, so a new version is about a
+  third of what it was.
+- **Leaving a page with something unsaved asks first**: lyrics being edited,
+  people typed into the add sheet, answers in Missing details. Questions like
+  these are Ekkly's own dialog now, not the browser's.
+
+### Fixed
+
+- **The calendar no longer stops on 31 December.** Weekly services and
+  birthdays now show for last year and next year too, so January can be
+  planned in December.
+- **Deleting an agenda item no longer moves notes onto the wrong item.** The
+  notes and decisions under the items below it move up with them, and it asks
+  before deleting. The same goes for reordering an agenda while editing.
+- **Two people working on the same minutes, line-up or series** no longer
+  write over each other's part.
+- **Attendance marked just before leaving the page is saved**, and an edited
+  service is no longer offered for counting twice.
+- **A CSV of people keeps its accents**: "Niño" arrives as Niño and is matched
+  to the Niño already on the roll.
+- **The books agree with themselves** when an entry is dated before the
+  opening balance: it no longer moves the running balance, and the statement
+  says how much of the month was already in the opening figure. The
+  spreadsheet lists transfers in a column of their own.
+- **The activity email reports the finances correctly**, in pesos and from the
+  current ledger.
+- **Phones of people who have left the church** no longer receive its
+  notifications.
+- **Only administrators can change someone's ministries through Claude or
+  YUNIT**, as in the app, since a ministry carries permissions.
+- **Changing the calendar needs permission to manage events** on every screen
+  that offers it, and a double tap on Save no longer saves twice.
+- Birthdays on 29 February are kept on 1 March in other years.
+- Gatherings kept private stay private on the public page when one date of
+  the series is edited.
+
+### Removed
+
+- Code and packages nothing used, among them the old development server and
+  four libraries, clearing the critical security warnings in what the app
+  ships with.
+
 ## [0.37.28] — 2026-11-11
 
 The home keeps its shape when the screen changes size.

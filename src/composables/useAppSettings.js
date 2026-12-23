@@ -94,16 +94,6 @@ const setupOf = (data) => data?.setup || {}
 /** Non-reactive, for the router guard, which runs before any component. */
 export const isSetupPending = () => setupOf(stored.value).done === false
 
-/** The uploaded logo, or the bundled one while none has been set. Everything
- *  that draws the mark reads this, so one upload changes them all at once. */
-export const getChurchLogo = () => {
-  const info = churchOf(stored.value)
-  const lightLogo = info.logo || bundledLogo
-  const darkLogo = info.logoDark || lightLogo
-  const isDark = typeof document !== 'undefined' && document.documentElement.classList.contains('dark')
-  return isDark ? darkLogo : lightLogo
-}
-
 export function useAppSettings() {
   const { isDark } = useTheme()
   const church = computed(() => churchOf(stored.value))

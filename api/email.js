@@ -44,6 +44,7 @@ import {
   addDays,
   DEFAULT_TIMEZONE,
 } from "../lib/occurrences.js";
+import { categoryLabel } from "../src/data/financeChart.js";
 
 // A scheduled run can build three digests, and the activity report reads
 // sixteen collections before it writes a word. The 10s default is not enough
@@ -63,7 +64,7 @@ const docsOf = (snapshot) => snapshot.docs.map((d) => ({ id: d.id, data: d.data(
 // The base URL for every link and image in the email. Gmail fetches images
 // through its own proxy, so this has to resolve from the public internet for
 // anyone but the sender: the request host is localhost when a send is
-// triggered from `npm run dev:server`, and a login-protected deployment URL on
+// triggered from a machine of ours, and a login-protected deployment URL on
 // a preview deploy. Both arrive as broken images in every inbox.
 //
 // So: an explicit APP_URL first, then the production domain, which Vercel sets
@@ -278,8 +279,9 @@ async function loadActivity(firestore, { from, today }) {
       .get(),
     firestore.collection("smallGroups").select("name", "active").get(),
     firestore
-      .collection("finances")
-      .select("date", "description", "direction", "type", "category", "amount", "payerPayee")
+      .collection("ledgerEntries")
+      .where("date", ">=", from || "")
+      .select("date", "description", "direction", "category", "subcategory", "amount", "payee")
       .get(),
     firestore.collection("userAccounts").select("email", "displayName", "lastSignInAt").get(),
     firestore.collection("memberClaims").select("status").get(),
@@ -321,10 +323,15 @@ async function loadActivity(firestore, { from, today }) {
     finances: rows(finances)
       .filter((t) => withinRange(t.date, from))
       .map((t) => ({
-        ...t,
-        // Documents written before the ledger rewrite carry `type` instead
-        direction: t.direction || (t.type === "expense" ? "outflow" : "inflow"),
-        amount: Math.abs(Number(t.amount) || 0),
+        date: t.date,
+        description: t.description || "",
+        category: categoryLabel(t),
+        payerPayee: t.payee || "",
+        // A transfer between the church's own two accounts is neither money in
+        // nor money out, and the digest counts it as neither.
+        direction: { in: "inflow", transfer: "transfer" }[t.direction] || "outflow",
+        // The book is kept in centavos (src/api/ledgerService.js).
+        amount: Math.abs(Number(t.amount) || 0) / 100,
       }))
       .sort(byDateDesc),
     accounts: rows(accounts),

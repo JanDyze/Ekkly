@@ -1,17 +1,18 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { EyeOff, Pencil } from '../../icons'
+import { EyeOff, Pencil, ShareNetwork } from '../../icons'
 import AppScreen from '../../components/appframe/AppScreen.vue'
 import ScheduleServicePanel from '../../components/schedules/ScheduleServicePanel.vue'
 import ScheduleEditorDrawer from '../../components/schedules/ScheduleEditorDrawer.vue'
 import PreachingSheet from '../../components/schedules/PreachingSheet.vue'
-import { useLineup } from '../../composables/useLineups'
+import { useLineup, isSundayPlanned } from '../../composables/useLineups'
 import { useMembers } from '../../composables/useMembers'
 import { useScheduleOverview } from '../../composables/useScheduleOverview'
 import { useServiceLyrics } from '../../composables/useServiceLyrics'
 import { useToast } from '../../composables/useToast'
 import { useSermons } from '../../composables/useSermons'
+import { useShareSchedule } from '../../composables/useShareSchedule'
 import { useTeamDuties } from '../../composables/useTeamDuties'
 import { deleteImages } from '../../api/blobService'
 import { TEAM_KEYS, mergeTeamEdit } from '../../data/scheduleTeams'
@@ -53,6 +54,13 @@ const hidden = computed(() => !loading.value && !isPublished.value && !canPlanAn
 
 const sermon = computed(() => sermonOn(date.value))
 const ushersDuties = computed(() => progressOn(date.value, 'ushers'))
+
+// The reminder that goes to the group chat in the week. Only once the month is
+// published: a draft is still the planners' own.
+const { shareSchedule } = useShareSchedule()
+const canShare = computed(() => Boolean(sunday.value && isPublished.value && isSundayPlanned(sunday.value)))
+const shareSunday = () =>
+  shareSchedule({ label: 'who is serving', sundays: [sunday.value], roles: roles.value, members: members.value })
 
 /* ----------------------------------------------------------- editing */
 
@@ -144,8 +152,19 @@ const handleClear = async (when) => {
   >
     <!-- The whole Sunday, for whoever plans every team; each team's own Plan
          is on its group below. -->
-    <template v-if="canPlan && sunday && sunday.date >= todayIso()" #action>
+    <template v-if="canShare || (canPlan && sunday && sunday.date >= todayIso())" #action>
       <button
+        v-if="canShare"
+        type="button"
+        class="flex size-10 shrink-0 items-center justify-center rounded-xl text-gray-500 transition-colors hover:bg-gray-200/70 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white"
+        aria-label="Send to a chat"
+        title="Send to a chat"
+        @click="shareSunday"
+      >
+        <ShareNetwork class="size-5" />
+      </button>
+      <button
+        v-if="canPlan && sunday && sunday.date >= todayIso()"
         type="button"
         class="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold text-primary transition-colors hover:bg-primary/10 dark:text-primary-light dark:hover:bg-primary-light/15"
         @click="openEditor('')"

@@ -4,7 +4,6 @@ import philippineHolidays from '../data/philippineHolidays.json'
 export function useCalendar() {
   const currentDate = ref(new Date())
   const selectedDate = ref(null)
-  const calendarScrollRef = ref(null)
   
   let lastNavigationTime = 0
   const wheelDebounce = 300
@@ -188,7 +187,6 @@ export function useCalendar() {
   return {
     currentDate,
     selectedDate,
-    calendarScrollRef,
     currentMonth,
     calendarDays,
     formatDateString,

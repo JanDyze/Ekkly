@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue'
-import { RouterLink, onBeforeRouteLeave } from 'vue-router'
+import { RouterLink } from 'vue-router'
+import { useLeaveGuard } from '../../composables/useLeaveGuard'
 import { GenderFemale, GenderMale } from '../../icons'
 import AppScreen from '../../components/appframe/AppScreen.vue'
 import DeskTable from '../../components/appframe/DeskTable.vue'
@@ -109,10 +110,9 @@ const saveAll = async () => {
 }
 
 // Leaving with answers typed and not saved asks first, rather than losing them.
-onBeforeRouteLeave(() => {
-  if (!dirtyRows.value.length) return true
+useLeaveGuard(() => {
   const n = dirtyRows.value.length
-  return window.confirm(`${n} ${n === 1 ? 'row has' : 'rows have'} answers that are not saved yet. Leave without saving them?`)
+  return n ? `${n} ${n === 1 ? 'row has' : 'rows have'} answers that are not saved yet.` : ''
 })
 
 const SEXES = [

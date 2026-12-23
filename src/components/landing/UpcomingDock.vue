@@ -15,7 +15,7 @@ import {
   Gift,
 } from '../../icons'
 import { useFocusTrap } from '../../composables/useFocusTrap'
-import { dayLabel, daysUntil, monthOf, dayOf, whenLine } from '../../utils/publicDates'
+import { dayLabel, monthOf, dayOf, whenLine } from '../../utils/publicDates'
 
 // What's coming up, as a thing in the corner rather than a row in the page.
 //

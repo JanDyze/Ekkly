@@ -173,7 +173,11 @@ export function useToday() {
   const repairs = computed(() => (inventory.canEdit.value ? inventory.needsRepair.value : []))
 
   /** A group you lead that met this week and was never logged. */
-  const unloggedSessions = computed(() => groups.unlogged.value)
+  // Only once the sessions are in, and only for someone who may read them:
+  // without either, every group looks as though it was never logged.
+  const unloggedSessions = computed(() =>
+    can('smallgroups.view') && !groups.loading.value ? groups.unlogged.value : []
+  )
 
   const toWriteUp = computed(() => (minutesOverview.canEdit.value ? minutesOverview.toWriteUp.value : []))
   const actionsNotOnList = computed(() => (minutesOverview.canEdit.value ? minutesOverview.notOnList.value : []))

@@ -1088,7 +1088,9 @@ The words depend on why the list is empty (see Tasks.vue):
 
 ### Confirming and feedback
 
-- **Before deleting,** use `ConfirmationModal` (z-120, above everything):
+- **Before deleting,** ask with `await confirm({ title, message, confirmText,
+  danger: true })` (`useConfirm.js`), or place `ConfirmationModal` yourself
+  (z-120, above everything):
   - title: "Delete task"
   - message: `Delete "Print the bulletins"? This cannot be undone.`
   - buttons: Delete (danger) and Cancel

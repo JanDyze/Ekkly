@@ -240,7 +240,6 @@ const wave2 = computed(() => Math.sin((props.scene.play || 0) * 1.7 + 1))
       <g
         v-for="person in row.people"
         :key="person.key"
-        v-memo="[person.here, scene.stand, scene.bow, person.hands ? scene.praise : 0]"
         :transform="`translate(${person.x} ${person.y - (SIT + (1 - person.here) * 14 + scene.stand * 22) * person.s}) scale(${person.s})`"
         :opacity="person.here"
       >

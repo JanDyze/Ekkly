@@ -119,17 +119,23 @@ export const compareForBook = (a, b) =>
   String(a.date).localeCompare(String(b.date)) ||
   String(a.createdAt || '').localeCompare(String(b.createdAt || ''))
 
-/** Newest first, for the screen. */
-export const compareForList = (a, b) => -compareForBook(a, b)
+/** Dated before the opening balance, which is already the sum of everything up to it. */
+const isBeforeOpening = (entry, opening) => Boolean(opening?.asOf && entry?.date && entry.date < opening.asOf)
 
-/** Oldest first, with the balance after each entry — how a book is read. */
+/**
+ * Oldest first, with the balance after each entry — how a book is read. An
+ * entry from before the opening balance moves nothing: adding it again would
+ * leave the book's last line disagreeing with the accounts.
+ */
 export const runningBalances = (entries = [], opening, monthKey) => {
   const month = entriesInMonth(entries, monthKey).slice().sort(compareForBook)
   let balance = balancesAsOf(entries, opening, previousDay(firstOfMonth(monthKey))).total
 
   return month.map((entry) => {
-    const d = accountDeltas(entry)
-    balance += d[CASH] + d[BANK]
+    if (!isBeforeOpening(entry, opening)) {
+      const d = accountDeltas(entry)
+      balance += d[CASH] + d[BANK]
+    }
     return { entry, balance }
   })
 }
@@ -178,7 +184,8 @@ const rollUpSide = (monthEntries, direction, groups) => {
 /**
  * The month's Statement of Income and Expenses, with the balances that prove
  * it: closing equals opening plus the month's movement, and that movement
- * equals income minus expenses. Transfers appear in neither total.
+ * equals income minus expenses, less whatever is dated before the opening
+ * balance (`beforeOpening`). Transfers appear in neither total.
  */
 export const statementFor = (entries = [], monthKey, opening) => {
   const month = entriesInMonth(entries, monthKey)
@@ -204,6 +211,17 @@ export const statementFor = (entries = [], monthKey, opening) => {
     closing: closingBalance,
     movement,
     entryCount: month.length,
+    // What this month's income and expenses came to before the opening
+    // balance was taken, or null when nothing was. They are on the statement,
+    // because they happened, but the opening figure already holds them, so
+    // without saying so the net and the balances look like a mistake.
+    beforeOpening: month.some((e) => isBeforeOpening(e, opening))
+      ? sumAmounts(
+          month
+            .filter((e) => isBeforeOpening(e, opening))
+            .map((e) => (e.direction === 'in' ? e.amount : e.direction === 'out' ? -e.amount : 0))
+        )
+      : null,
   }
 }
 

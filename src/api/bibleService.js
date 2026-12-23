@@ -159,14 +159,6 @@ const lookupRemotePassage = async (ref, version) => {
   return { reference: formatReference(ref), version, verses, ...notice }
 }
 
-/** Drops every cached book, in every translation. Nothing needs this in normal
- *  use — switching translation keeps its cache — but a stale build served a
- *  revised file has nowhere else to be corrected from. */
-export const clearBibleCache = () => {
-  books.clear()
-  chapters.clear()
-}
-
 /* ---------- translations that are not in the app ---------- */
 
 /**
@@ -231,9 +223,6 @@ export const listRemoteBibles = async () => {
 
 /** Whether an id names a licensed translation rather than one on disk. */
 export const isRemoteVersion = (version) => remoteIndex.list.some((b) => b.id === version)
-
-/** The licensed translation's row, for its name and its copyright notice. */
-export const remoteBible = (version) => remoteIndex.list.find((b) => b.id === version) || null
 
 /** "<version>:<slug>:<chapter>" -> Promise<{verses, copyright}>, for this tab
  *  and this sitting only. Held in memory so that paging back to the chapter you

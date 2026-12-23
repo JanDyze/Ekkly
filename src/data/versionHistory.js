@@ -8,6 +8,18 @@
 
 export const versionHistory = [
   {
+    version: '0.37.29',
+    date: '2026-12-24',
+    title: 'Send the schedule to your group chat',
+    summary: 'Who is serving, sent in one tap. Attendance goes to Excel too.',
+    highlights: [
+      'Send to a chat, on a published month or one Sunday in Schedules.',
+      'A year of attendance as a spreadsheet, under By month.',
+      'January is on the calendar before December is over.',
+      'Leaving a page with unsaved changes asks first.',
+    ],
+  },
+  {
     version: '0.37.28',
     date: '2026-11-11',
     title: 'A steadier home',

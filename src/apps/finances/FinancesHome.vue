@@ -12,7 +12,6 @@ import AppArt from '../../components/common/AppArt.vue'
 import { useFinanceOverview } from '../../composables/useFinanceOverview'
 import { usePermissions } from '../../composables/usePermissions'
 import { getDisplayName } from '../../utils/memberUtils'
-import { formatMoney } from '../../utils/moneyUtils'
 import { formatMonthLabel, monthKeyOf } from '../../utils/ledgerUtils'
 
 // The Finances app's home, built the way the other apps' are. One screen, and

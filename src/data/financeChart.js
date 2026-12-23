@@ -92,7 +92,6 @@ export const findGroup = (direction, categoryKey) =>
 export const findLine = (direction, categoryKey, subcategoryKey) =>
   findGroup(direction, categoryKey)?.lines?.find((l) => l.key === subcategoryKey) || null
 
-export const accountLabel = (key) => ACCOUNTS.find((a) => a.key === key)?.label || 'Cash on Hand'
 export const accountShort = (key) => ACCOUNTS.find((a) => a.key === key)?.short || 'On Hand'
 
 /** A transfer has no category — where it went is the whole story. */

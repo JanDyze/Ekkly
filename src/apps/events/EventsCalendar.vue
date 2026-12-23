@@ -7,6 +7,7 @@ import { useEvents } from '../../composables/useEvents'
 import { useMembers } from '../../composables/useMembers'
 import { useBirthdayEvents } from '../../composables/useBirthdayEvents'
 import { useRecurringEvents } from '../../composables/useRecurringEvents'
+import { usePermissions } from '../../composables/usePermissions'
 import { useEventForm } from '../../composables/useEventForm'
 import { useEventSearch } from '../../composables/useEventSearch'
 import { useCalendar } from '../../composables/useCalendar'
@@ -97,11 +98,9 @@ const closeSearch = () => {
 const {
   currentDate,
   selectedDate,
-  calendarScrollRef,
   currentMonth,
   calendarDays,
   formatDateString,
-  isToday,
   getHolidayForDate,
   navigateMonth,
   handleCalendarWheel,
@@ -208,10 +207,11 @@ const openEventDetails = (event) => {
   showEventDetails.value = true
 }
 
-// All events are editable (virtual events create overrides when edited)
-const isEventEditable = computed(() => {
-  return selectedEvent.value !== null
-})
+// Any event can be changed (a generated one by writing an override), but only
+// by whoever plans the calendar. Everyone else reads it: the buttons were
+// offered to every member, and calling a service off tells the whole church.
+const { canManage } = usePermissions()
+const isEventEditable = computed(() => selectedEvent.value !== null && canManage('events'))
 
 const closeEventDetails = () => {
   showEventDetails.value = false
@@ -349,12 +349,6 @@ const handleSetDate = (date) => {
   currentDate.value = date
 }
 
-const closeDayEvents = () => {
-  showDayEvents.value = false
-  selectedDay.value = null
-  selectedDate.value = null
-}
-
 // Handle add event from day drawer
 const handleAddEventFromDay = () => {
   resetEventForm()
@@ -386,12 +380,6 @@ const startEditEvent = () => {
   
   closeAllDrawers()
   showEditEvent.value = true
-}
-
-const cancelEditEvent = () => {
-  showEditEvent.value = false
-  editingEvent.value = null
-  resetEventForm()
 }
 
 // Computed properties
@@ -439,8 +427,12 @@ const handleCancelAddEditEvent = () => {
   resetEventForm()
 }
 
+// A second press while the first is on its way would be a second event, and a
+// second notification to everyone.
+const saving = ref(false)
+
 const handleSaveAddEvent = async () => {
-  if (!newEventData.value.title.trim()) return
+  if (saving.value || !newEventData.value.title.trim()) return
   
   const dateToUse = newEventDate.value || selectedDayDateString.value || formatDateString(new Date())
   
@@ -459,6 +451,7 @@ const handleSaveAddEvent = async () => {
     icon: newEventData.value.icon || 'Calendar'
   }
   
+  saving.value = true
   try {
     await addEventToFirestore(newEvent)
     handleCancelAddEditEvent()
@@ -471,12 +464,15 @@ const handleSaveAddEvent = async () => {
       cancelText: '',
       onConfirm: () => {},
     })
+  } finally {
+    saving.value = false
   }
 }
 
 const handleSaveEditEvent = async () => {
-  if (!editingEvent.value || !newEventData.value.title.trim()) return
-  
+  if (saving.value || !editingEvent.value || !newEventData.value.title.trim()) return
+
+  saving.value = true
   try {
     // Check if we're creating an override for a virtual event
     if (editingEvent.value.isCreatingOverride) {
@@ -515,13 +511,16 @@ const handleSaveEditEvent = async () => {
     resetEventForm()
   } catch (error) {
     console.error('Error updating event:', error)
-    alert('Failed to update event. Please try again.')
+    showConfirmModal({
+      title: 'Could not save',
+      message: 'Could not save that event. Please try again.',
+      confirmText: 'OK',
+      cancelText: '',
+      onConfirm: () => {},
+    })
+  } finally {
+    saving.value = false
   }
-}
-
-const handleShowMonthEvents = () => {
-  closeAllDrawers()
-  showMonthEvents.value = true
 }
 
 const handleToggleMonthEvents = () => {
@@ -534,7 +533,9 @@ const handleToggleMonthEvents = () => {
 }
 
 // A search that matches nothing in the month on screen would otherwise look
-// like it matched nothing at all, so the calendar follows the first hit.
+// like it matched nothing at all, so the calendar follows the hit nearest to
+// now: the next one to come, or the last there was. Never the earliest, which
+// for anything weekly is a Sunday in January of last year.
 //
 // The month is read off the 'YYYY-MM' prefix rather than a parsed Date -
 // `new Date('2026-09-01')` is UTC midnight, still August west of Greenwich,
@@ -542,13 +543,15 @@ const handleToggleMonthEvents = () => {
 watch([filteredEvents, searchQuery], ([matches, query]) => {
   if (!query || !query.trim() || matches.length === 0) return
 
-  const earliest = matches
+  const dates = matches
     .map((event) => String(event.date || ''))
     .filter((date) => date.length >= 7)
-    .sort()[0]
-  if (!earliest) return
+    .sort()
+  if (!dates.length || dates.some((date) => date.startsWith(monthKey.value))) return
+  const today = formatDateString(new Date())
+  const nearest = dates.find((date) => date >= today) || dates[dates.length - 1]
 
-  const [year, month] = earliest.split('-').map(Number)
+  const [year, month] = nearest.split('-').map(Number)
   if (currentDate.value.getFullYear() === year && currentDate.value.getMonth() === month - 1) return
 
   currentDate.value = new Date(year, month - 1, 1)
@@ -557,8 +560,7 @@ watch([filteredEvents, searchQuery], ([matches, query]) => {
 // Events in the month on screen. Matched on the raw 'YYYY-MM' prefix rather
 // than a parsed Date: `new Date('2026-08-01')` is UTC midnight, which is still
 // July anywhere west of Greenwich, and would file the first of the month under
-// the previous one - the same rule useEventStats follows on Home, so the two
-// pages can never disagree about what a month holds.
+// the previous one.
 const monthKey = computed(
   () => `${currentDate.value.getFullYear()}-${String(currentDate.value.getMonth() + 1).padStart(2, '0')}`
 )
@@ -580,7 +582,7 @@ onMounted(() => {
   // Or a new event asked for (`?add=1`, the desktop home's quick actions):
   // the new-event form open on today, read once the same way.
   if (route.query.add === '1') {
-    handleAddEvent()
+    if (canManage('events')) handleAddEvent()
     router.replace({ query: {} })
     return
   }
@@ -634,7 +636,6 @@ const subtitle = computed(() => {
           :loading="loading"
           :events="visibleEvents"
           :schedules="schedules"
-          :calendar-scroll-ref="calendarScrollRef"
           @navigate-month="navigateMonth"
           @day-click="handleDayClick"
           @event-click="openEventDetails"
@@ -681,6 +682,7 @@ const subtitle = computed(() => {
         :show="showAddEvent || showEditEvent"
         :is-edit="showEditEvent"
         :event-data="newEventData"
+        :saving="saving"
         :event-date="newEventDate"
         :event-types="eventTypes"
         :members="members"

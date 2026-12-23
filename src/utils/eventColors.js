@@ -172,9 +172,6 @@ export const getEventTypeBar = (type) => colorsFor(type).bar;
 /** Background alone, for a legend dot or a density pip. */
 export const getEventTypeDot = (type) => colorsFor(type).dot;
 
-/** Foreground alone, for a number that should carry its gathering's colour. */
-export const getEventTypeText = (type) => colorsFor(type).text;
-
 /** Stored types are lowercase; every screen that shows one title-cases it. */
 export const eventTypeLabel = (type) =>
   type ? type.charAt(0).toUpperCase() + type.slice(1) : "Other";

@@ -1,7 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { X, Search, Check, UserCheck, Loader2 } from '../../icons'
-import { useMediaQuery } from '../../composables/useMediaQuery'
 import { useFocusTrap } from '../../composables/useFocusTrap'
 import { useAuth } from '../../composables/useAuth'
 import { getFullName, nicknameOf } from '../../utils/memberUtils'
@@ -17,7 +16,6 @@ const props = defineProps({
 
 const emit = defineEmits(['update:show', 'submit'])
 
-const isMobile = useMediaQuery('(max-width: 1023px)')
 const { displayName, email } = useAuth()
 const dialogRef = ref(null)
 

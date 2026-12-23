@@ -49,9 +49,10 @@ const blankForm = () => ({
 const form = ref(blankForm())
 
 // Re-seed whenever the drawer opens, so editing one group then creating another
-// never carries the previous values over.
+// never carries the previous values over. By the group's id and not the group:
+// somebody else saving it would refill the form over what is being typed.
 watch(
-  () => [props.show, props.group],
+  () => [props.show, props.group?.firestoreId || props.group?.id],
   ([show]) => {
     if (!show) return
     form.value = props.group ? { ...blankForm(), ...props.group } : blankForm()

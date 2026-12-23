@@ -268,9 +268,6 @@ export const parseLyricSections = (song) => {
   })
 }
 
-/** True when the text carries enough shape to be worth rendering as sections. */
-export const hasLyricStructure = (song) => parseLyricSections(song).length > 1
-
 // ------------------------------------------------------------------- Tidying
 //
 // Lyrics arrive pasted out of a songbook, a PDF or a chat message, and carry
@@ -301,15 +298,6 @@ export const tidyLyrics = (song) => {
     .replace(/\n{3,}/g, '\n\n')
     .replace(/[ \t]+\n/g, '\n')
     .trim()
-}
-
-/**
- * True when tidying would actually change something, so a button can stay
- * quiet rather than offering to fix a song that is already clean.
- */
-export const needsTidying = (song) => {
-  const text = songLyricsText(typeof song === 'string' ? { lyrics: song } : song)
-  return Boolean(text) && tidyLyrics(text) !== text
 }
 
 // -------------------------------------------------------------------- Slides

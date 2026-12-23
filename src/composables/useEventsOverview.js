@@ -1,7 +1,6 @@
 import { computed } from 'vue'
 import { useEvents } from './useEvents'
 import { useMembers } from './useMembers'
-import { useBirthdayEvents } from './useBirthdayEvents'
 import { useRecurringEvents } from './useRecurringEvents'
 import { useRecurringSchedules } from './useRecurringSchedules'
 import { usePermissions } from './usePermissions'
@@ -67,7 +66,6 @@ const normalize = (value) => String(value || '').trim().toLowerCase()
 export function useEventsOverview() {
   const { events: stored, loading } = useEvents()
   const { members } = useMembers()
-  const { birthdayEvents } = useBirthdayEvents(members, stored)
   const { recurringEvents } = useRecurringEvents(stored, members)
   const { schedules, loading: schedulesLoading } = useRecurringSchedules()
   const { can, myMember } = usePermissions()

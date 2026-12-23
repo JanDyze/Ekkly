@@ -22,7 +22,7 @@ import HomeCardIcon from './HomeCardIcon.vue'
 // fill, never a shadow, and answer a pointer or a finger by deepening the ring
 // and the fill rather than by lifting, growing or shrinking.
 
-const props = defineProps({
+defineProps({
   variant: { type: String, default: 'accent' },
   // What the card opens: a RouterLink, or a button.
   as: { type: [String, Object], default: 'button' },

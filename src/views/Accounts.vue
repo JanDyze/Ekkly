@@ -21,6 +21,7 @@ import { useAuth } from '../composables/useAuth'
 import { useUserAccounts } from '../composables/useUserAccounts'
 import { useAvatars } from '../composables/useAvatars'
 import { useToast } from '../composables/useToast'
+import { confirm } from '../composables/useConfirm'
 import { formatDate, formatDateTime, timeAgo } from '../utils/timeUtils'
 import {
   providerLabel,
@@ -186,7 +187,7 @@ const decline = async (request) => {
 const removing = ref(false)
 
 const removeFromChurch = async (account) => {
-  if (!window.confirm(`Remove ${account.name} from the church? They will need to ask to join again.`)) return
+  if (!(await confirm({ title: `Remove ${account.name}`, message: 'They lose access to this church, and will need to ask to join again.', confirmText: 'Remove', danger: true }))) return
   removing.value = true
   try {
     await revokeAccess(account.uid)

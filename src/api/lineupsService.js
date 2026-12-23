@@ -1,5 +1,5 @@
 import { db } from './firebase'
-import { collection, doc, setDoc, deleteDoc, onSnapshot, Timestamp } from './firestore'
+import { collection, doc, getDocFromServer, setDoc, deleteDoc, onSnapshot, Timestamp } from './firestore'
 import { notify } from './notifyService'
 import { formatMonthLabel } from '../utils/lineupUtils'
 import {
@@ -126,6 +126,23 @@ export const subscribeToLineups = (callback) => {
       callback([])
     }
   )
+}
+
+/**
+ * Changes a month's Sundays, starting from the month as the server has it.
+ *
+ * A month is one list, written whole. Written from the copy on the screen, a
+ * planner whose phone had not loaded the month yet saw it empty, planned one
+ * Sunday, and the save took the other three away. `change` is given what is
+ * stored now; with no connection to ask, this fails rather than guess.
+ */
+export const updateSundays = async (monthKey, change, updatedBy) => {
+  const snapshot = await getDocFromServer(doc(db, LINEUPS_COLLECTION, monthKey))
+  const stored = snapshot.exists() ? normalizeLineup(snapshot.data(), snapshot.id).sundays : []
+  const sundays = change(stored)
+    .filter((sunday) => sunday.date)
+    .sort((a, b) => a.date.localeCompare(b.date))
+  await saveLineup(monthKey, { sundays }, updatedBy)
 }
 
 /**

@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { AlertTriangle, Copy, Loader2, Sparkles, Trash2 } from '../../icons'
 import { useToast } from '../../composables/useToast'
+import { confirm } from '../../composables/useConfirm'
 import { copyText } from '../../utils/clipboard'
 import { timeAgo } from '../../utils/timeUtils'
 import {
@@ -53,7 +54,7 @@ const load = async () => {
 onMounted(load)
 
 const issue = async () => {
-  if (status.value.mine && !window.confirm('Make a new link? Your current one stops working straight away.')) return
+  if (status.value.mine && !(await confirm({ title: 'Make a new link', message: 'Your current one stops working straight away.', confirmText: 'Make a new link' }))) return
   busy.value = 'mine'
   try {
     const { url } = await issueConnectorToken(allowWrites.value)
@@ -67,7 +68,7 @@ const issue = async () => {
 }
 
 const revoke = async () => {
-  if (!window.confirm('Switch your link off? Any conversation using it loses access.')) return
+  if (!(await confirm({ title: 'Switch your link off', message: 'Any conversation using it loses access.', confirmText: 'Switch off', danger: true }))) return
   busy.value = 'mine'
   try {
     await revokeConnectorToken()
@@ -82,7 +83,7 @@ const revoke = async () => {
 }
 
 const revokeOther = async (link) => {
-  if (!window.confirm(`Switch off ${owner(link)}’s link? Any conversation using it loses access.`)) return
+  if (!(await confirm({ title: `Switch off ${owner(link)}’s link`, message: 'Any conversation using it loses access.', confirmText: 'Switch off', danger: true }))) return
   busy.value = link.id
   try {
     await revokeConnectorLink(link.id)

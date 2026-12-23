@@ -31,7 +31,7 @@ const props = defineProps({
   tag: { type: String, default: '' },
 })
 
-const emit = defineEmits(['close', 'toggle', 'update:tag'])
+const emit = defineEmits(['close', 'toggle', 'mark-present', 'update:tag'])
 
 const query = ref('')
 watch(() => props.show, (open) => { if (!open) query.value = '' })
@@ -85,9 +85,9 @@ const roster = computed(() => {
 })
 
 const markAllPresent = () => {
-  for (const member of inGroup.value) {
-    if (!isPresent(member)) emit('toggle', memberIdOf(member))
-  }
+  // All of them in one go. A toggle each was a save each, every one starting
+  // from the same list, so only the last person stayed marked.
+  emit('mark-present', inGroup.value.filter((member) => memberIdOf(member) && !isPresent(member)).map(memberIdOf))
 }
 
 const initials = (member) =>

@@ -202,22 +202,6 @@ export const uploadPhoto = async (albumId, base64Data, description) => {
 }
 
 /**
- * Update an existing gallery album
- */
-export const updateAlbum = async (albumId, updatedData) => {
-  try {
-    const docRef = doc(db, ALBUMS_COLLECTION, albumId)
-    await updateDoc(docRef, {
-      ...updatedData,
-      updatedAt: Timestamp.now()
-    })
-  } catch (error) {
-    console.error('Error updating album:', error)
-    throw error
-  }
-}
-
-/**
  * Set a specific photo as the album cover
  */
 export const setAlbumCover = async (albumId, photoUrl) => {

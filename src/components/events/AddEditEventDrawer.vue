@@ -17,6 +17,7 @@ const props = defineProps({
     type: Boolean,
     default: false
   },
+  saving: { type: Boolean, default: false },
   eventData: {
     type: Object,
     default: () => ({
@@ -224,7 +225,7 @@ useFocusTrap(dialogRef, () => props.show, () => emit('cancel'))
       </button>
       <button
         @click="$emit('save')"
-        :disabled="!isFormValid"
+        :disabled="!isFormValid || saving"
         :class="[
           'inline-flex h-11 flex-1 items-center justify-center rounded-lg px-4 text-sm font-semibold transition-colors',
           isFormValid
@@ -232,7 +233,7 @@ useFocusTrap(dialogRef, () => props.show, () => emit('cancel'))
             : 'cursor-not-allowed bg-gray-200 text-gray-400 dark:bg-gray-700'
         ]"
       >
-        {{ isEdit ? 'Save changes' : 'Save event' }}
+        {{ saving ? 'Saving…' : isEdit ? 'Save changes' : 'Save event' }}
       </button>
     </div>
       </div>

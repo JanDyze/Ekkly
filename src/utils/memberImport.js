@@ -211,6 +211,20 @@ export const cellsFromPaste = (pasted) =>
     .filter((line, i, all) => line !== '' || i < all.length - 1)
     .map((line) => line.split('\t'))
 
+/**
+ * A CSV's text. SheetJS reads a CSV with no byte-order mark as Latin-1, and
+ * Google Sheets writes none, so "Niño" came in garbled and was not matched to
+ * the Niño already on the roll. Read as UTF-8, and only where the bytes are
+ * not that, as what Excel saves on Windows.
+ */
+export const decodeCsv = (data) => {
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(data)
+  } catch {
+    return new TextDecoder('windows-1252').decode(data)
+  }
+}
+
 /** The first sheet of an Excel or CSV file as rows of cells. */
 export const cellsFromFile = async (file) => {
   const { default: XLSX } = await import('xlsx-js-style')
@@ -218,7 +232,9 @@ export const cellsFromFile = async (file) => {
   // Dates come out as dates, not Excel's day numbers; a CSV is read as text
   // so "10/9/1985" is not turned into a date the other way round.
   const isCsv = /\.csv$/i.test(file.name)
-  const book = XLSX.read(data, { type: 'array', cellDates: !isCsv, raw: isCsv })
+  const book = isCsv
+    ? XLSX.read(decodeCsv(data), { type: 'string', raw: true })
+    : XLSX.read(data, { type: 'array', cellDates: true })
   const sheet = book.Sheets[book.SheetNames[0]]
   return sheet ? XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '', raw: true }) : []
 }

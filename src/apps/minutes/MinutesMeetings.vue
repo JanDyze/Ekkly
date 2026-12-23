@@ -3,6 +3,7 @@ import { usePageSearch } from '../../composables/usePageSearch'
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useMinutes } from '../../composables/useMinutes'
+import { blankStructure, withAgenda } from '../../utils/minuteStructure'
 import { useMinutesOverview } from '../../composables/useMinutesOverview'
 import AppScreen from '../../components/appframe/AppScreen.vue'
 import ListGroup from '../../components/appframe/ListGroup.vue'
@@ -160,26 +161,53 @@ const handleEditMinute = (minute) => {
   // Extract agenda from structure if it exists
   newMinuteData.value = {
     ...minuteData,
-    agenda: structure?.agenda || []
+    agenda: structure?.agenda || [],
+    agendaFrom: (structure?.agenda || []).map((_, i) => i),
   }
   showAddMinute.value = false
   showEditMinute.value = true
 }
 
+/**
+ * The meeting's structure with the agenda as edited here. Built on the meeting
+ * as it stands now rather than on the copy taken when the form opened, so
+ * notes typed by whoever is minuting it are kept, and moved with their items.
+ */
+const editedStructure = (agenda, agendaFrom) => {
+  const id = editingMinute.value.firestoreId || editingMinute.value.id
+  const live = minutes.value.find((m) => (m.firestoreId || m.id) === id)?.structure || blankStructure()
+  const opened = editingMinute.value.structure?.agenda || []
+  const now = live.agenda || []
+  // Somebody took out, renamed or moved an item meanwhile, so the places
+  // remembered here no longer mean the same items.
+  if (opened.some((title, i) => now[i] !== title)) return null
+  // Items they added at the foot of it stay.
+  const added = now.slice(opened.length)
+  return withAgenda(
+    live,
+    [...agenda, ...added],
+    [...agendaFrom, ...added.map((_, i) => opened.length + i)]
+  )
+}
+
+const saving = ref(false)
 const handleSaveMinute = async () => {
+  if (saving.value) return
+  saving.value = true
   try {
     if (showEditMinute.value && editingMinute.value) {
       // When editing, move agenda to structure
-      const { agenda, ...minuteDataWithoutAgenda } = newMinuteData.value
-      const currentStructure = editingMinute.value.structure || {
-        agenda: [],
-        discussions: {},
-        decisions: {},
-        actionItems: []
-      }
-      const updatedStructure = {
-        ...currentStructure,
-        agenda: agenda || []
+      const { agenda = [], agendaFrom = [], ...minuteDataWithoutAgenda } = newMinuteData.value
+      const updatedStructure = editedStructure(agenda, agendaFrom)
+      if (!updatedStructure) {
+        showConfirmModal({
+          title: 'The agenda has changed',
+          message: 'Somebody changed this meeting’s agenda while you had it open. Close this and open it again to see theirs.',
+          confirmText: 'OK',
+          cancelText: '',
+          onConfirm: () => {},
+        })
+        return
       }
       await updateMinuteInFirestore(editingMinute.value, {
         ...minuteDataWithoutAgenda,
@@ -191,7 +219,7 @@ const handleSaveMinute = async () => {
       newMinuteData.value = blankMinute()
     } else {
       // Create new minute and redirect to editor
-      const { agenda, ...minuteDataWithoutAgenda } = newMinuteData.value
+      const { agenda, agendaFrom: _from, ...minuteDataWithoutAgenda } = newMinuteData.value
       const structure = {
         agenda: agenda || [],
         discussions: {},
@@ -217,6 +245,8 @@ const handleSaveMinute = async () => {
       cancelText: '',
       onConfirm: () => {},
     })
+  } finally {
+    saving.value = false
   }
 }
 
@@ -326,6 +356,7 @@ const handleCancelMinute = () => {
       :show="showAddMinute || showEditMinute"
       :is-edit="showEditMinute"
       :minute-data="newMinuteData"
+      :saving="saving"
       @update:show="handleCancelMinute"
       @update:minute-data="newMinuteData = $event"
       @save="handleSaveMinute"

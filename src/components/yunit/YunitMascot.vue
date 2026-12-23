@@ -521,7 +521,6 @@ const UNARRIVED = {
 const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
 let gesture = null // { name, start, held }
-let confettiAt = -1
 const confetti = ref(0)
 
 const play = (name) => {

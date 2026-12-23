@@ -84,8 +84,6 @@ export const parseIso = (iso) => {
 
 export const monthKeyOfIso = (iso) => String(iso || '').slice(0, 7)
 
-export const isSunday = (iso) => parseIso(iso)?.getDay() === 0
-
 /**
  * Whether somebody serves in any of a role's ministries — the people the
  * picker offers first for that role.
@@ -245,4 +243,3 @@ export const scheduleMatches = (sunday, query, roles = [], members = []) => {
 
   return matched ? [...reasons] : null
 }
-

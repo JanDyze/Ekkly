@@ -40,11 +40,6 @@ let ready = false
 let nextId = 0
 const waiting = new Map()
 let progressListener = null
-// Where the model last ran ('webgpu' or 'wasm'), for anyone curious why a
-// photo was quick or slow.
-let lastDevice = ''
-export const removalDevice = () => lastDevice
-
 const stopWorker = () => {
   worker?.terminate()
   worker = null
@@ -65,7 +60,6 @@ const startWorker = () => {
       progressListener?.(total ? all.reduce((sum, f) => sum + f.loaded, 0) / total : 0)
     } else if (data.type === 'ready') {
       ready = true
-      lastDevice = data.device || ''
       progressListener?.(1)
     } else if (data.type === 'result' || data.type === 'error') {
       const job = waiting.get(data.id)

@@ -8,6 +8,7 @@ import { useToast } from '../../../composables/useToast'
 import { useFocusTrap } from '../../../composables/useFocusTrap'
 import { centavosToInput, formatMoney, parseAmount } from '../../../utils/moneyUtils'
 import { TONE_CLASSES, billingBadge, shortDate } from '../../../utils/planUtils'
+import { todayKey } from '../../../utils/taskUtils'
 import { BILLING_STATUSES } from '../../../../lib/platformDefaults.js'
 
 // What a church owes and what it has paid. Tracked here, collected elsewhere:
@@ -18,7 +19,7 @@ const props = defineProps({ church: { type: Object, required: true } })
 const emit = defineEmits(['updated'])
 const toast = useToast()
 
-const today = new Date().toISOString().slice(0, 10)
+const today = todayKey()
 
 /* --------------------------------------------------------------- plan */
 
@@ -78,7 +79,10 @@ const recording = ref(false)
 
 const addMonth = (key) => {
   const [y, m, d] = key.split('-').map(Number)
-  const date = new Date(Date.UTC(y, m, d))
+  // The last day of a shorter month, never a few days into the one after:
+  // a month on from 31 January is 28 February, not 3 March.
+  const lastDay = new Date(Date.UTC(y, m + 1, 0)).getUTCDate()
+  const date = new Date(Date.UTC(y, m, Math.min(d, lastDay)))
   return date.toISOString().slice(0, 10)
 }
 
