@@ -15,7 +15,7 @@ import { updateSundays } from '../../api/lineupsService'
 import { blankSunday } from '../../composables/useLineups'
 import { assignmentsOf } from '../../data/scheduleRoles'
 import { findRosterMember } from '../../utils/lineupUtils'
-import { getDisplayName } from '../../utils/memberUtils'
+import { nameOnRoll } from '../../utils/rosterNames'
 import { formatShortDate } from '../../utils/lineupUtils'
 
 // The preaching team's section: what is being preached, Sunday by Sunday —
@@ -38,7 +38,7 @@ const canPlan = computed(() => canPlanTeam('preaching'))
 /** Who preaches a Sunday, by the name they go by. */
 const preacherOf = (sunday) => {
   const member = findRosterMember(members.value, assignmentsOf(sunday).preacher?.[0])
-  return member ? getDisplayName(member) : ''
+  return member ? nameOnRoll(member, members.value) : ''
 }
 
 /** The strong line: the message, else the series, else what is missing. */

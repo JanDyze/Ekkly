@@ -5,7 +5,7 @@ import { useScheduleOverview } from '../../composables/useScheduleOverview'
 import { usePermissions } from '../../composables/usePermissions'
 import { assignmentsOf } from '../../data/scheduleRoles'
 import { findRosterMember } from '../../utils/lineupUtils'
-import { getDisplayName } from '../../utils/memberUtils'
+import { nameOnRoll } from '../../utils/rosterNames'
 
 // Next Sunday on the desktop home (a panel someone turns on; useHomeLayout):
 // the one thing nearly everyone looks up each week, which was three taps into
@@ -35,7 +35,7 @@ const crew = computed(() => {
       names: (assignments[role.id] || [])
         .map((id) => findRosterMember(members.value, id))
         .filter(Boolean)
-        .map((member) => getDisplayName(member)),
+        .map((member) => nameOnRoll(member, members.value)),
     }))
     .filter((row) => row.names.length)
 })

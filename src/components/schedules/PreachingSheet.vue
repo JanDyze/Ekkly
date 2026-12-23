@@ -27,6 +27,7 @@ import { findRosterMember, formatServiceDate, rosterName } from '../../utils/lin
 import { isPdf, isPowerPoint, pdfToImages } from '../../utils/pdfSlides'
 import MemberAvatar from '../members/MemberAvatar.vue'
 import PeoplePickerSheet from './PeoplePickerSheet.vue'
+import { useDiscardGuard } from '../../composables/useDiscardGuard'
 
 const props = defineProps({
   show: { type: Boolean, default: false },
@@ -44,6 +45,7 @@ const isMobile = useMediaQuery('(max-width: 1023px)')
 const { version: bibleVersion } = useBibleVersion()
 const dialogRef = ref(null)
 const form = ref(null)
+const { opened, mayClose } = useDiscardGuard(form)
 // Slides uploaded while the sheet was open, so Cancel can take them back out.
 let uploadedHere = []
 
@@ -73,6 +75,7 @@ watch(
       audio: sermon.audio ? { ...sermon.audio } : null,
       notes: sermon.notes || '',
     }
+    opened()
     uploadedHere = []
     newReference.value = ''
     lookupError.value = ''
@@ -80,7 +83,8 @@ watch(
   { immediate: true }
 )
 
-const close = () => {
+const close = async () => {
+  if (!(await mayClose())) return
   // Pictures uploaded for a deck that was never saved belong to nothing.
   if (uploadedHere.length) deleteImages(uploadedHere).catch(() => null)
   uploadedHere = []
@@ -294,11 +298,11 @@ const labelClass = 'mb-1 block text-sm font-medium text-gray-700 dark:text-gray-
                   class="inline-flex items-center gap-1.5 rounded-full bg-gray-100 py-1 pl-1 pr-2 text-xs font-medium text-gray-700 dark:bg-gray-700 dark:text-gray-200"
                 >
                   <MemberAvatar v-if="memberOf(id)" :member="memberOf(id)" alt="" size="h-5 w-5" />
-                  {{ rosterName({ member: memberOf(id) }) }}
+                  {{ rosterName({ member: memberOf(id) }, members) }}
                   <button
                     type="button"
                     class="text-gray-400 hover:text-red-600"
-                    :aria-label="`Remove ${rosterName({ member: memberOf(id) })}`"
+                    :aria-label="`Remove ${rosterName({ member: memberOf(id) }, members)}`"
                     @click="removePerson(role.id, id)"
                   >
                     <X class="h-3.5 w-3.5" />
@@ -496,6 +500,7 @@ const labelClass = 'mb-1 block text-sm font-medium text-gray-700 dark:text-gray-
       :role="pickingRole"
       :members="members"
       :selected-ids="pickingRole ? peopleOn(pickingRole.id) : []"
+      :date="sunday?.date || ''"
       @toggle="togglePerson"
     />
   </Teleport>

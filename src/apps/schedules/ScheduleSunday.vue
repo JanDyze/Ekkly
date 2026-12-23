@@ -7,6 +7,8 @@ import ScheduleServicePanel from '../../components/schedules/ScheduleServicePane
 import ScheduleEditorDrawer from '../../components/schedules/ScheduleEditorDrawer.vue'
 import PreachingSheet from '../../components/schedules/PreachingSheet.vue'
 import { useLineup, isSundayPlanned } from '../../composables/useLineups'
+import { confirm } from '../../composables/useConfirm'
+import { useMediaQuery } from '../../composables/useMediaQuery'
 import { useMembers } from '../../composables/useMembers'
 import { useScheduleOverview } from '../../composables/useScheduleOverview'
 import { useServiceLyrics } from '../../composables/useServiceLyrics'
@@ -16,7 +18,7 @@ import { useShareSchedule } from '../../composables/useShareSchedule'
 import { useTeamDuties } from '../../composables/useTeamDuties'
 import { deleteImages } from '../../api/blobService'
 import { TEAM_KEYS, mergeTeamEdit } from '../../data/scheduleTeams'
-import { formatServiceDate, formatMonthLabel, monthKeyOfIso, todayIso } from '../../utils/lineupUtils'
+import { formatServiceDate, formatShortDate, formatMonthLabel, monthKeyOfIso, parseIso, todayIso } from '../../utils/lineupUtils'
 
 // One Sunday, on a screen of its own: everyone on it role by role, the songs,
 // and, for whoever plans, the editor. Putting it on the screen is the
@@ -43,6 +45,14 @@ const { songs } = useServiceLyrics()
 
 const date = computed(() => String(route.params.date || ''))
 const month = computed(() => monthKeyOfIso(date.value))
+
+// "Sun, Dec 27" on a phone, where the whole of it was cut to "Sunday, Dec…"
+// beside the buttons and the day was the part that went.
+const wide = useMediaQuery('(min-width: 640px)')
+const shortTitle = computed(() => {
+  const day = parseIso(date.value)?.toLocaleDateString('en-US', { weekday: 'short' })
+  return [day, formatShortDate(date.value)].filter(Boolean).join(', ')
+})
 
 const { loading, sundays, isPublished, saveSunday, clearSunday } = useLineup(month)
 
@@ -128,6 +138,13 @@ const handlePreachingSave = async ({ sunday: part, sermon: message, discardedSli
 }
 
 const handleClear = async (when) => {
+  const yes = await confirm({
+    title: `Clear ${formatServiceDate(when)}?`,
+    message: 'Everyone on it, its songs and its theme will be taken off.',
+    confirmText: 'Clear it',
+    danger: true,
+  })
+  if (!yes) return
   saving.value = true
   try {
     await clearSunday(when)
@@ -144,7 +161,7 @@ const handleClear = async (when) => {
 
 <template>
   <AppScreen
-    :title="formatServiceDate(date)"
+    :title="wide ? formatServiceDate(date) : shortTitle"
     :subtitle="sunday?.theme || formatMonthLabel(month)"
     :back="{ name: 'SchedulesHome' }"
     root="/schedules"

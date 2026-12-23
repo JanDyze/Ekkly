@@ -8,6 +8,17 @@
 
 export const versionHistory = [
   {
+    version: '0.37.31',
+    date: '2026-12-24',
+    title: 'Say which Sundays you’re away',
+    summary: 'Tap the dates you can’t serve, and whoever plans will see.',
+    highlights: [
+      'Sundays I’m away, under My turns in Schedules.',
+      'Two people with the same name are told apart on the schedule.',
+      'Closing an editor with unsaved changes asks first.',
+    ],
+  },
+  {
     version: '0.37.30',
     date: '2026-12-24',
     title: 'Birthdays for every month',

@@ -991,6 +991,12 @@ required: <span class="text-red-500">*</span>
 - **A short run to pick one from, a tap each, is `ChipStrip`**
   (`components/common/`): the months in Schedules and in Birthdays. It
   scrolls sideways to the screen's edges and keeps the chosen one in view.
+- **A sheet with something typed in it asks before it closes**
+  (`useDiscardGuard`): a tap beside it is easily an accident. An editor is a
+  sheet on a phone and a dialog over the page on a desktop, never a panel in
+  the page's flow, which `AppScreen` would put under everything else.
+- **A person on a roster is `nameOnRoll`** (`utils/rosterNames.js`), the name
+  they go by with a surname's letter only where two people share it.
 - **What a church passes around goes to its group chat** through
   `useSendToChat`: the share sheet on a phone, copied on a computer.
 - **Nor the browser's own date picker.** A date is `DateField`

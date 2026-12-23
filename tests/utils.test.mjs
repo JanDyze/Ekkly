@@ -13,6 +13,7 @@ const { calendarYears } = await load('/src/utils/calendarYears.js')
 const { scheduleText } = await load('/src/utils/scheduleText.js')
 const { attendanceYear, sheetNames, yearsCounted } = await load('/src/utils/attendanceYear.js')
 const { birthdaysInMonth, birthdayText } = await load('/src/utils/birthdayMonth.js')
+const { namesAmong } = await load('/src/utils/rosterNames.js')
 const { mergeTeamEdit } = await load('/src/data/scheduleTeams.js')
 
 test('taking out an agenda item moves everything under the ones below it', () => {
@@ -124,6 +125,17 @@ test('the schedule as a message names people apart and says nothing of the gaps'
   const alike = [members[0], { ...members[1], lastName: 'Castro' }]
   const sunday = { date: '2027-01-03', assignments: { ushers: ['1', '2'] } }
   assert.match(scheduleText({ sundays: [sunday], roles, members: alike }), /Ushers: Ana Cruz, Ana Castro$/)
+})
+
+test('two people of one name are told apart, and nobody else is touched', () => {
+  const roll = [
+    { id: 1, firstName: 'Jayson', lastName: 'Cruz' },
+    { id: 2, firstName: 'Jay', nickname: 'jayson', lastName: 'Reyes' },
+    { id: 3, firstName: 'Mar', lastName: 'Lopez' },
+  ]
+  const nameOf = namesAmong([...roll, roll[2]])
+  assert.deepEqual(roll.map(nameOf), ['Jayson C.', 'jayson R.', 'Mar'])
+  assert.equal(nameOf({ id: 9, firstName: 'Visitor' }), 'Visitor')
 })
 
 test('one team saving leaves the others as they are', () => {

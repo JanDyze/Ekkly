@@ -4,7 +4,7 @@ import { RouterLink } from 'vue-router'
 import { findRosterMember, parseIso } from '../../utils/lineupUtils'
 import { BAND_ROLE, assignmentsOf } from '../../data/scheduleRoles'
 import { INSTRUMENTS, instrumentName, instrumentOn } from '../../data/instruments'
-import { getDisplayName } from '../../utils/memberUtils'
+import { nameOnRoll } from '../../utils/rosterNames'
 import InstrumentIcon from '../../components/schedules/InstrumentIcon.vue'
 
 // The whole month in one look — the rota as a church pins it to the
@@ -67,7 +67,7 @@ const peopleIn = (column, role) =>
     const member = findRosterMember(props.members, id)
     return {
       id,
-      name: member ? getDisplayName(member) : 'Former member',
+      name: member ? nameOnRoll(member, props.members) : 'Former member',
       instrument: role.id === BAND_ROLE ? instrumentOn(column.sunday, id, member) : '',
     }
   })

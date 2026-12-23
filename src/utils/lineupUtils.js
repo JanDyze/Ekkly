@@ -2,7 +2,8 @@
 // dates (never UTC — an evening in Manila must not roll a service back to
 // Saturday), who is on which role, and the song-key lookup that ties the
 // worship portion of a schedule to the song list.
-import { getDisplayName, getFullName } from './memberUtils'
+import { getFullName } from './memberUtils'
+import { nameOnRoll } from './rosterNames'
 import { memberKey } from './sgUtils'
 import { assignmentsOf } from '../data/scheduleRoles'
 import { matchesQuery, parseQuery } from './search'
@@ -121,8 +122,11 @@ export const keyForLeader = (song, leaderId) => {
 export const findRosterMember = (members = [], id) =>
   members.find((m) => memberKey(m) === String(id) || String(m.firestoreId) === String(id)) || null
 
-/** The name a roster shows for somebody, including somebody since removed. */
-export const rosterName = (row) => (row?.member ? getDisplayName(row.member) : 'Former member')
+/**
+ * The name a roster shows for somebody, including somebody since removed. The
+ * roll is what tells two people of one name apart.
+ */
+export const rosterName = (row, members) => (row?.member ? nameOnRoll(row.member, members) : 'Former member')
 
 /**
  * A service's roles in the church's order, each with the people on it.
@@ -175,7 +179,7 @@ export const servingLoad = (sundays = [], members = [], roles = []) => {
         id: row.id,
         count: row.count,
         member,
-        name: rosterName({ member }),
+        name: rosterName({ member }, members),
         roles: [...row.roles.entries()].map(([name, count]) => ({ name, count })),
       }
     })
@@ -216,7 +220,7 @@ export const scheduleMatches = (sunday, query, roles = [], members = []) => {
         .filter(Boolean)
         .join(' ')
         .toLowerCase(),
-      label: `${rosterName(person)} · ${role.name}`,
+      label: `${rosterName(person, members)} · ${role.name}`,
     }))
   )
 

@@ -16,9 +16,11 @@
 import { computed, ref, watch } from 'vue'
 import { Check, Search, Users, X } from '../../icons'
 import { useFocusTrap } from '../../composables/useFocusTrap'
-import { getDisplayName, getFullName } from '../../utils/memberUtils'
+import { getFullName } from '../../utils/memberUtils'
 import { memberKey } from '../../utils/sgUtils'
-import { servesInRole } from '../../utils/lineupUtils'
+import { formatShortDate, servesInRole } from '../../utils/lineupUtils'
+import { nameOnRoll } from '../../utils/rosterNames'
+import { useAwayDates } from '../../composables/useAwayDates'
 import MemberAvatar from '../members/MemberAvatar.vue'
 
 const props = defineProps({
@@ -29,6 +31,8 @@ const props = defineProps({
   selectedIds: { type: Array, default: () => [] },
   // id -> the other roles they hold this Sunday, for the "also" hint.
   elsewhere: { type: Object, default: () => ({}) },
+  // The Sunday being planned, so whoever is away that day says so.
+  date: { type: String, default: '' },
   // The song leader is one person: choosing replaces and closes.
   single: { type: Boolean, default: false },
 })
@@ -51,7 +55,13 @@ useFocusTrap(dialogRef, computed(() => props.show), close)
 const selected = computed(() => new Set(props.selectedIds.map(String)))
 const isSelected = (member) => selected.value.has(memberKey(member))
 
-const byName = (a, b) => getDisplayName(a).localeCompare(getDisplayName(b))
+const nameOf = (member) => nameOnRoll(member, props.members)
+
+// Marked and last in their list, never hidden: plans change, and somebody may
+// have told the planner so in person.
+const { isAway } = useAwayDates()
+const away = (member) => isAway(member, props.date)
+const byName = (a, b) => away(a) - away(b) || nameOf(a).localeCompare(nameOf(b))
 
 /** Name, nickname and ministries: typing "usher" finds the ushers too. */
 const matches = (member, q) =>
@@ -206,10 +216,13 @@ const clearSingle = () => {
                 <MemberAvatar :member="member" alt="" size="h-8 w-8" />
                 <span class="min-w-0 flex-1">
                   <span class="block truncate text-sm font-medium text-gray-900 dark:text-white">
-                    {{ getDisplayName(member) }}
+                    {{ nameOf(member) }}
                   </span>
                   <span class="block truncate text-xs text-gray-500 dark:text-gray-400">
-                    <template v-if="alsoOn(member).length">
+                    <span v-if="away(member)" class="font-semibold text-amber-600 dark:text-amber-400">
+                      Away on {{ formatShortDate(date) }}
+                    </span>
+                    <template v-else-if="alsoOn(member).length">
                       <span class="font-semibold text-amber-600 dark:text-amber-400">
                         Also {{ alsoOn(member).join(', ') }}
                       </span>

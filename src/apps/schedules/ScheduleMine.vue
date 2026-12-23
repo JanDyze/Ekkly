@@ -5,8 +5,10 @@ import AppScreen from '../../components/appframe/AppScreen.vue'
 import ListGroup from '../../components/appframe/ListGroup.vue'
 import ListRow from '../../components/appframe/ListRow.vue'
 import DateTile from '../../components/appframe/DateTile.vue'
+import { useAwayDates } from '../../composables/useAwayDates'
+import { useToast } from '../../composables/useToast'
 import { useScheduleOverview } from '../../composables/useScheduleOverview'
-import { formatServiceDate, todayIso } from '../../utils/lineupUtils'
+import { formatServiceDate, formatShortDate, monthKeyOf, shiftMonth, sundaysInMonth, todayIso } from '../../utils/lineupUtils'
 
 // Every service this account is on, across every month on file.
 //
@@ -29,6 +31,33 @@ const past = computed(() =>
 )
 
 const showPast = ref(false)
+
+/* ----------------------------------------------------------------- away */
+
+// The Sundays they cannot serve, told once here instead of to whoever is
+// going round asking. The next twelve: about as far as anyone plans, and as
+// far as most people know.
+const toast = useToast()
+const { loading: awayLoading, isAway, toggleAway } = useAwayDates()
+
+const nextSundays = [0, 1, 2, 3]
+  .flatMap((n) => sundaysInMonth(shiftMonth(monthKeyOf(), n)))
+  .filter((date) => date >= today)
+  .slice(0, 12)
+
+const saving = ref('')
+const toggle = async (date) => {
+  if (saving.value) return
+  saving.value = date
+  try {
+    await toggleAway(myMember.value, date)
+  } catch (error) {
+    console.error('Error saving an away date:', error)
+    toast.error('Could not save that. Please try again.')
+  } finally {
+    saving.value = ''
+  }
+}
 
 const subtitle = computed(() => {
   if (!myMember.value) return 'Not linked to anyone on the roll'
@@ -58,8 +87,41 @@ const subtitle = computed(() => {
           :subtitle="[formatServiceDate(turn.date), turn.theme, turn.draft ? 'draft' : ''].filter(Boolean).join(' · ')"
         >
           <template #leading><DateTile :date="turn.date" :highlight="index === 0" /></template>
+          <template v-if="isAway(myMember, turn.date)" #trailing>
+            <span class="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
+              Away
+            </span>
+          </template>
         </ListRow>
         <ListRow v-if="!myUpcoming.length" title="You are not on any Sunday coming up" subtitle="When you are put on one, it shows here." muted />
+      </ListGroup>
+
+      <!-- The Sundays they cannot make -->
+      <ListGroup
+        v-if="!awayLoading"
+        title="Sundays I’m away"
+        note="Tap a Sunday you can’t serve. Whoever plans the schedule sees it, and nothing about why."
+        flat
+      >
+        <div class="grid grid-cols-3 gap-2 p-3 sm:grid-cols-4 lg:grid-cols-6">
+          <button
+            v-for="date in nextSundays"
+            :key="date"
+            type="button"
+            :aria-pressed="isAway(myMember, date)"
+            :aria-label="`Away on ${formatServiceDate(date)}`"
+            :class="[
+              'flex h-14 flex-col items-center justify-center rounded-xl border text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+              isAway(myMember, date)
+                ? 'border-amber-300 bg-amber-100 text-amber-900 dark:border-amber-700 dark:bg-amber-900/40 dark:text-amber-200'
+                : 'border-gray-200 text-gray-700 hover:border-gray-300 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-700/40',
+            ]"
+            @click="toggle(date)"
+          >
+            {{ formatShortDate(date) }}
+            <span v-if="isAway(myMember, date)" class="text-[11px] font-bold leading-tight">Away</span>
+          </button>
+        </div>
       </ListGroup>
 
       <!-- Already served, folded away -->

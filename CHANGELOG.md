@@ -11,6 +11,32 @@ Dates are the commit dates of the work, not tag dates: versions 0.1.0 through
 0.6.0 are reconstructed from history, which had no tags. Tag them retroactively
 with `git tag -a v0.6.0 <sha>` if it ever matters; the shas are listed here.
 
+## [0.37.31] — 2026-12-24
+
+Schedules: people say when they are away, and the schedule says who it means.
+
+### Added
+
+- **Sundays I'm away.** In My turns, tap the Sundays you cannot serve. Whoever
+  plans sees it while choosing people, on the Sunday and on the calendar, and
+  is told on Schedules' home when someone already on a Sunday cannot make it.
+  Only the date is kept, never a reason.
+
+### Changed
+
+- **Two people with the same name are told apart** wherever the schedule is
+  read: "Jayson C." and "Jayson R.", not "Jayson" twice.
+- On the calendar, what still needs someone is marked at the end of the row
+  ("1 open, 1 away") instead of being the first thing cut off.
+- Clearing a Sunday asks first, and closing an editor with unsaved changes
+  asks before they are lost.
+
+### Fixed
+
+- On a computer, planning a Sunday opened its editor underneath the page. It
+  opens over it now.
+- A Sunday's date is no longer cut short on a phone.
+
 ## [0.37.30] — 2026-12-24
 
 People, gone through screen by screen: every month's birthdays, and records

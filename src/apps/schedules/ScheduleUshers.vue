@@ -13,7 +13,7 @@ import { useRecurringSchedules } from '../../composables/useRecurringSchedules'
 import { rolesOfTeam } from '../../data/scheduleTeams'
 import { assignmentsOf } from '../../data/scheduleRoles'
 import { findRosterMember, formatShortDate } from '../../utils/lineupUtils'
-import { getDisplayName } from '../../utils/memberUtils'
+import { nameOnRoll } from '../../utils/rosterNames'
 
 // The ushers' section: this Sunday's jobs, ticked off as the morning goes,
 // the head count for the service, and who is on the door each Sunday.
@@ -37,7 +37,7 @@ const thisSunday = computed(() => comingSundays.value[0] || null)
 const crewOf = (sunday) => {
   const all = assignmentsOf(sunday)
   const ids = [...new Set(teamRoles.value.flatMap((role) => all[role.id] || []))]
-  return ids.map((id) => findRosterMember(members.value, id)).filter(Boolean).map(getDisplayName)
+  return ids.map((id) => findRosterMember(members.value, id)).filter(Boolean).map((member) => nameOnRoll(member, members.value))
 }
 
 // Ticking is for whoever is on the door that Sunday, and whoever plans it.

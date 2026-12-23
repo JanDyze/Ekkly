@@ -309,7 +309,7 @@ const resultCount = computed(() => results.value.upcoming.length + results.value
         <ListGroup v-if="canPlan" class="mb-5">
           <ListRow
             :title="`${formatMonthLabel(month).split(' ')[0]} is ${isPublished ? 'published' : 'a draft'}`"
-            :subtitle="isPublished ? 'Everyone can see who is on.' : 'Only planners can see it.'"
+            :subtitle="isPublished ? 'Everyone can see it.' : 'Only planners see it.'"
             :warn="!isPublished"
           >
             <template #leading>

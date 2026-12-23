@@ -10,7 +10,7 @@ import { useMembers } from '../../composables/useMembers'
 import { usePermissions } from '../../composables/usePermissions'
 import { SONG_LEADER_ROLE, assignmentsOf } from '../../data/scheduleRoles'
 import { findRosterMember } from '../../utils/lineupUtils'
-import { getDisplayName } from '../../utils/memberUtils'
+import { nameOnRoll } from '../../utils/rosterNames'
 
 // The worship team's section: each Sunday coming up, as who leads and what is
 // sung, a line each. A Sunday opens on its own screen, where the team's Plan
@@ -24,7 +24,7 @@ const canPlan = computed(() => canPlanTeam('worship'))
 
 const leaderOf = (sunday) => {
   const member = findRosterMember(members.value, assignmentsOf(sunday)[SONG_LEADER_ROLE]?.[0])
-  return member ? getDisplayName(member) : ''
+  return member ? nameOnRoll(member, members.value) : ''
 }
 
 const isMine = (sunday) => myRolesOn(sunday).length > 0

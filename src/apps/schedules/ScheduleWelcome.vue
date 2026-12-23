@@ -17,6 +17,7 @@ import { rolesOfTeam } from '../../data/scheduleTeams'
 import { assignmentsOf } from '../../data/scheduleRoles'
 import { formatShortDate } from '../../utils/lineupUtils'
 import { getDisplayName, getFullName } from '../../utils/memberUtils'
+import { nameOnRoll } from '../../utils/rosterNames'
 import { memberKey } from '../../utils/sgUtils'
 
 // The welcome team's section: greeting on Sunday, and following newcomers up
@@ -104,7 +105,7 @@ const caretakerName = (id) => caretakers.value.find((c) => c.id === String(id))?
 const crewOf = (sunday) => {
   const all = assignmentsOf(sunday)
   const ids = [...new Set(teamRoles.value.flatMap((role) => all[role.id] || []))]
-  return ids.map((id) => members.value.find((m) => String(memberKey(m)) === String(id) || String(m.firestoreId) === String(id))).filter(Boolean).map(getDisplayName)
+  return ids.map((id) => members.value.find((m) => String(memberKey(m)) === String(id) || String(m.firestoreId) === String(id))).filter(Boolean).map((member) => nameOnRoll(member, members.value))
 }
 
 /** The quiet line under a newcomer: who has them, and when they last spoke. */

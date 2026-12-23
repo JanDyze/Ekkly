@@ -18,6 +18,8 @@ import { rolesOfTeam } from '../../data/scheduleTeams'
 import { findRosterMember, formatMonthLabel, formatServiceDate, formatShortDate, parseIso, todayIso } from '../../utils/lineupUtils'
 import { SONG_LEADER_ROLE, assignmentsOf, peopleOnService } from '../../data/scheduleRoles'
 import { getDisplayName, listPhrase } from '../../utils/memberUtils'
+import { nameOnRoll } from '../../utils/rosterNames'
+import { useAwayDates } from '../../composables/useAwayDates'
 
 // The Schedules app's home, built the way People's is (src/apps/people/
 // PeopleHome.vue). One screen, and two things on it:
@@ -44,6 +46,7 @@ const {
   canPlanTeam,
   myMember,
   next,
+  upcoming,
   myRolesOn,
   myUpcoming,
   drafts,
@@ -59,13 +62,15 @@ const { followUpOf } = useFollowUps()
 const { can } = usePermissions()
 
 const today = todayIso()
+const { isAway } = useAwayDates()
 const memberOf = (id) => findRosterMember(members.value, id)
+const nameOf = (member) => nameOnRoll(member, members.value)
 const keyOf = (member) => member.firestoreId || member.id
 const plural = (n, one, many) => `${n.toLocaleString()} ${n === 1 ? one : many}`
 
 /** "Ana, Ben and 3 others": who a card is about, the first two by name. */
 const namesOf = (people) => {
-  const names = people.slice(0, 2).map(getDisplayName)
+  const names = people.slice(0, 2).map(nameOf)
   if (people.length > 2) names.push(plural(people.length - 2, 'other', 'others'))
   return listPhrase(names)
 }
@@ -111,7 +116,7 @@ const keyPeople = computed(() => {
     { doing: 'leading', member: memberOf(assignments[SONG_LEADER_ROLE]?.[0]) },
   ]
     .filter((row) => row.member)
-    .map((row) => `${getDisplayName(row.member)} ${row.doing}`)
+    .map((row) => `${nameOf(row.member)} ${row.doing}`)
     .join(' · ')
 })
 
@@ -169,7 +174,7 @@ const teamFaces = (key, lead, doing) => {
   return {
     members: team,
     empty: team.length ? 0 : 1,
-    caption: lead ? `${getDisplayName(lead)} ${doing}` : team.length ? '' : `Nobody ${doing} yet`,
+    caption: lead ? `${nameOf(lead)} ${doing}` : team.length ? '' : `Nobody ${doing} yet`,
   }
 }
 
@@ -177,6 +182,28 @@ const cards = computed(() => {
   const list = []
 
   if (canPlan.value) {
+    // Someone on a Sunday who has since said they cannot come: the one gap
+    // that looks filled. The nearest; the calendar marks the rest.
+    const clash = upcoming.value
+      .map((service) => ({ service, people: servingOn(service).filter((member) => isAway(member, service.date)) }))
+      .find((row) => row.people.length)
+    if (clash) {
+      const { service, people } = clash
+      list.push({
+        kind: 'dated',
+        key: `away:${service.date}:${people.map(keyOf).join(',')}`,
+        tone: 'warn',
+        icon: BellRinging,
+        dismissible: true,
+        kicker: 'Away',
+        title: `${namesOf(people)} can’t make ${formatShortDate(service.date)}`,
+        detail: 'Find someone to take their place.',
+        to: sundayLink(service.date),
+        date: service.date,
+        faces: { members: people, empty: 0, caption: '' },
+      })
+    }
+
     // A month in draft is a month nobody else can see, so it leads.
     drafts.value.forEach((month) =>
       list.push({
@@ -327,7 +354,7 @@ const lineup = computed(() => {
         to: sundayLink(sunday.date),
         members: people,
         icon: people.length ? null : UserCircleDashed,
-        title: people.length ? listPhrase(people.map(getDisplayName)) : 'Nobody yet',
+        title: people.length ? listPhrase(people.map(nameOf)) : 'Nobody yet',
         line: role.name,
         aside: people.length ? '' : 'Open',
         tone: 'warn',

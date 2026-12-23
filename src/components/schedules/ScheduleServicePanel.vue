@@ -23,6 +23,7 @@ import { BookOpen, ListChecks, Microphone, Slideshow } from '../../icons'
 import ListGroup from '../appframe/ListGroup.vue'
 import ListRow from '../appframe/ListRow.vue'
 import FacePile from '../appframe/FacePile.vue'
+import { useAwayDates } from '../../composables/useAwayDates'
 import { rosterName, serviceRoles } from '../../utils/lineupUtils'
 import { BAND_ROLE, SONG_LEADER_ROLE } from '../../data/scheduleRoles'
 import { instrumentName, instrumentOn } from '../../data/instruments'
@@ -81,7 +82,16 @@ const groups = computed(() => {
 })
 
 /** The names on a role, one line: "Ana, Benjie". */
-const namesOf = (row) => row.people.map((person) => rosterName(person)).join(', ')
+const namesOf = (row) => row.people.map((person) => rosterName(person, props.members)).join(', ')
+
+// Someone on a role who has said they are away: for whoever could change it.
+const { isAway } = useAwayDates()
+const awayOn = (row) => {
+  if (props.isPast || !canEditRow(row)) return ''
+  const away = row.people.filter((person) => isAway(person.member, props.sunday.date))
+  if (!away.length) return ''
+  return row.people.length === 1 ? 'Away' : `${away.map((person) => rosterName(person, props.members)).join(', ')} away`
+}
 
 /** Under the names: the role, and for the band who is on what. */
 const detailOf = (row) => {
@@ -89,7 +99,7 @@ const detailOf = (row) => {
   const parts = row.people
     .map((person) => {
       const instrument = instrumentOn(props.sunday, person.id, person.member)
-      return instrument ? `${rosterName(person)} on ${instrumentName(instrument).toLowerCase()}` : ''
+      return instrument ? `${rosterName(person, props.members)} on ${instrumentName(instrument).toLowerCase()}` : ''
     })
     .filter(Boolean)
   return parts.length ? `Band · ${parts.join(', ')}` : row.role.name
@@ -134,6 +144,11 @@ const myRoleNames = computed(() => props.myRoles.map((role) => role.name).join('
         >
           <template #leading>
             <FacePile :members="row.people.map((person) => person.member).filter(Boolean)" />
+          </template>
+          <template v-if="awayOn(row)" #trailing>
+            <span class="max-w-[45%] shrink-0 truncate rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
+              {{ awayOn(row) }}
+            </span>
           </template>
         </ListRow>
 

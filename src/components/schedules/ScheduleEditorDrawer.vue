@@ -37,7 +37,9 @@ import { BAND_ROLE, SONG_LEADER_ROLE, assignmentsOf } from '../../data/scheduleR
 import { rolesOfTeam, teamByKey } from '../../data/scheduleTeams'
 import { INSTRUMENTS, cleanInstruments, instrumentOn, instrumentsOf } from '../../data/instruments'
 import MemberAvatar from '../members/MemberAvatar.vue'
+import { useDiscardGuard } from '../../composables/useDiscardGuard'
 import InstrumentIcon from './InstrumentIcon.vue'
+import SelectMenu from '../common/SelectMenu.vue'
 import SongPickerSheet from './SongPickerSheet.vue'
 import PeoplePickerSheet from './PeoplePickerSheet.vue'
 
@@ -58,6 +60,7 @@ const emit = defineEmits(['update:show', 'save', 'clear'])
 const isMobile = useMediaQuery('(max-width: 1023px)')
 const dialogRef = ref(null)
 const form = ref(null)
+const { opened, mayClose } = useDiscardGuard(form)
 const showSongPicker = ref(false)
 /** The role whose picker is open, or null. */
 const pickingRole = ref(null)
@@ -81,6 +84,7 @@ watch(
       ),
       instruments: { ...(props.sunday.instruments || {}) },
     }
+    opened()
     showSongPicker.value = false
     pickingRole.value = null
   },
@@ -94,7 +98,9 @@ const subtitle = computed(() =>
   props.team ? `${teamByKey(props.team)?.name || 'Team'} · ${teamByKey(props.team)?.blurb || ''}` : 'Who serves, and what is sung'
 )
 
-const close = () => emit('update:show', false)
+const close = async () => {
+  if (await mayClose()) emit('update:show', false)
+}
 useFocusTrap(dialogRef, computed(() => props.show), close)
 
 const peopleOn = (roleId) => form.value?.assignments[roleId] || []
@@ -102,7 +108,7 @@ const peopleOn = (roleId) => form.value?.assignments[roleId] || []
 const leaderId = computed(() => peopleOn(SONG_LEADER_ROLE)[0] || null)
 const leaderName = computed(() => {
   const member = findRosterMember(props.members, leaderId.value)
-  return member ? rosterName({ member }) : ''
+  return member ? rosterName({ member }, props.members) : ''
 })
 
 /** Somebody's other jobs this Sunday, by name, for the picker's hint. */
@@ -225,17 +231,16 @@ const handleSave = () => {
 </script>
 
 <template>
-  <Teleport to="body" :disabled="!isMobile">
-    <Transition :name="isMobile ? 'modal-sheet' : 'drawer'">
+  <!-- A sheet on a phone and a dialog over the page on a desktop, as the
+       preaching one is. It used to open beside a page that no longer lays
+       itself out in columns, which put it under the Sunday, off the screen. -->
+  <Teleport to="body">
+    <Transition :name="isMobile ? 'modal-sheet' : 'fade'">
       <div
         v-if="show && form"
-        :class="[
-          isMobile
-            ? 'fixed inset-0 z-80 flex flex-col justify-end'
-            : 'schedule-drawer m-3 flex h-[calc(100%-1.5rem)] w-[calc(50%-1.5rem)] shrink-0 flex-col overflow-hidden rounded-2xl border-2 border-primary/30 bg-white dark:border-primary-light/30 dark:bg-gray-800',
-        ]"
+        class="fixed inset-0 z-80 flex items-end justify-center sm:items-center sm:p-4"
       >
-        <div v-if="isMobile" class="absolute inset-0 bg-black/50" @click="close" />
+        <div class="absolute inset-0 bg-black/50" @click="close" />
 
         <div
           ref="dialogRef"
@@ -243,12 +248,7 @@ const handleSave = () => {
           aria-modal="true"
           aria-labelledby="schedule-sunday-title"
           tabindex="-1"
-          :class="[
-            'flex min-h-0 flex-col',
-            isMobile
-              ? 'relative z-10 max-h-[92dvh] w-full rounded-t-2xl border-t border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800'
-              : 'flex-1',
-          ]"
+          class="relative z-10 flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl bg-white ring-1 ring-gray-200 sm:max-w-xl sm:rounded-2xl dark:bg-gray-800 dark:ring-gray-700"
         >
           <!-- Header -->
           <div
@@ -324,27 +324,28 @@ const handleSave = () => {
                         size="h-7 w-7"
                       />
                       <span class="min-w-0 flex-1 truncate text-sm font-medium text-gray-800 dark:text-gray-100">
-                        {{ rosterName({ member: findRosterMember(members, id) }) }}
+                        {{ rosterName({ member: findRosterMember(members, id) }, members) }}
                       </span>
                       <span class="flex size-7 shrink-0 items-center justify-center text-primary dark:text-primary-light">
                         <InstrumentIcon v-if="instrumentOf(id)" :id="instrumentOf(id)" class="size-4.5" />
                       </span>
-                      <select
-                        :value="instrumentOf(id)"
-                        :aria-label="`What ${rosterName({ member: findRosterMember(members, id) })} is playing`"
-                        class="h-8 shrink-0 rounded-lg border border-gray-300 bg-white py-0 pl-2 pr-7 text-xs text-gray-900 focus:border-transparent focus:ring-2 focus:ring-primary dark:border-gray-600 dark:bg-gray-800 dark:text-white"
-                        @change="setInstrument(id, $event.target.value)"
-                      >
-                        <option value="">Not set</option>
-                        <option v-for="option in instrumentOptions(id)" :key="option.id" :value="option.id">
-                          {{ option.name }}{{ option.usual ? ' (usual)' : '' }}
-                        </option>
-                      </select>
+                      <div class="w-32 shrink-0">
+                      <SelectMenu
+                        :model-value="instrumentOf(id) || ''"
+                        :options="[
+                          { value: '', label: 'Not set' },
+                          ...instrumentOptions(id).map((option) => ({ value: option.id, label: option.usual ? `${option.name} (usual)` : option.name })),
+                        ]"
+                        :aria-label="`What ${rosterName({ member: findRosterMember(members, id) }, members)} is playing`"
+                        field-class="h-8 rounded-lg border border-gray-300 bg-white pl-2 pr-1.5 text-xs text-gray-900 dark:border-gray-600 dark:bg-gray-800 dark:text-white"
+                        @update:model-value="setInstrument(id, $event)"
+                      />
+                      </div>
                       <button
                         type="button"
                         @click="removePerson(role.id, id)"
                         class="shrink-0 rounded-lg p-1 text-gray-400 hover:text-red-600"
-                        :aria-label="`Remove ${rosterName({ member: findRosterMember(members, id) })} from ${role.name}`"
+                        :aria-label="`Remove ${rosterName({ member: findRosterMember(members, id) }, members)} from ${role.name}`"
                       >
                         <X class="h-4 w-4" />
                       </button>
@@ -363,12 +364,12 @@ const handleSave = () => {
                         alt=""
                         size="h-5 w-5"
                       />
-                      {{ rosterName({ member: findRosterMember(members, id) }) }}
+                      {{ rosterName({ member: findRosterMember(members, id) }, members) }}
                       <button
                         type="button"
                         @click="removePerson(role.id, id)"
                         class="text-gray-400 hover:text-red-600"
-                        :aria-label="`Remove ${rosterName({ member: findRosterMember(members, id) })} from ${role.name}`"
+                        :aria-label="`Remove ${rosterName({ member: findRosterMember(members, id) }, members)} from ${role.name}`"
                       >
                         <X class="h-3.5 w-3.5" />
                       </button>
@@ -525,6 +526,7 @@ const handleSave = () => {
     :role="pickingRole"
     :members="members"
     :selected-ids="pickingRole ? peopleOn(pickingRole.id) : []"
+    :date="sunday?.date || ''"
     :elsewhere="elsewhere"
     :single="pickingRole?.id === SONG_LEADER_ROLE"
     @toggle="onPickerToggle"
@@ -533,18 +535,13 @@ const handleSave = () => {
 </template>
 
 <style scoped>
-/* Same mechanics as the small-group drawer: on desktop the panel collapses its
-   width rather than sliding off-screen, so the page beside it reflows. */
-.schedule-drawer {
-  transition: max-width 0.3s ease-out, opacity 0.3s ease;
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.2s ease;
 }
-.drawer-enter-from.schedule-drawer,
-.drawer-leave-to.schedule-drawer {
-  max-width: 0;
+.fade-enter-from,
+.fade-leave-to {
   opacity: 0;
-  overflow: hidden;
-  margin-left: 0;
-  margin-right: 0;
 }
 .modal-sheet-enter-active,
 .modal-sheet-leave-active {
