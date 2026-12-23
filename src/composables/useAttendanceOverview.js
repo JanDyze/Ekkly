@@ -14,7 +14,7 @@ export function useAttendanceOverview() {
   const { aggregatedAttendance, loading, skipRecording, resumeRecording } = useAttendance()
   const { members } = useMembers()
   const { canManage } = usePermissions()
-  const { stats, recentBars, months, quiet, awaiting, recorded } = useAttendanceStats(aggregatedAttendance, members)
+  const { stats, recentBars, months, quiet, awaiting, owedLately, owedOlder, recorded } = useAttendanceStats(aggregatedAttendance, members)
 
   const canRecord = computed(() => canManage('attendance'))
 
@@ -53,6 +53,8 @@ export function useAttendanceOverview() {
     months,
     quietPeople,
     awaiting,
+    owedLately,
+    owedOlder,
     recorded,
     latest,
   }

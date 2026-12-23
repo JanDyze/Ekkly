@@ -8,11 +8,14 @@ import ListRow from '../../components/appframe/ListRow.vue'
 import DateTile from '../../components/appframe/DateTile.vue'
 import SwipeRow from '../../components/appframe/SwipeRow.vue'
 import { useAttendanceOverview } from '../../composables/useAttendanceOverview'
+import { confirm } from '../../composables/useConfirm'
 import { useToast } from '../../composables/useToast'
 import { eventTypeLabel } from '../../utils/eventColors'
 
-// Every gathering that has happened and nobody has counted, oldest first,
-// and the way to say one will not be.
+// Every gathering that has happened and nobody has counted, newest first,
+// and the way to say one will not be. The last two weeks lead; what is older
+// is folded under them, with one tap to leave it all out, because nobody can
+// say in December who came on the fifth of October.
 //
 // The list of gatherings carries these as "Not recorded" rows among the rest,
 // which leaves finding them all to scrolling. This is just them, each opening
@@ -29,13 +32,14 @@ import { eventTypeLabel } from '../../utils/eventColors'
 // What was left out waits at the foot, each with an Undo, so a leaving-out
 // can be taken back.
 
-const { loading, awaiting, leftOut, skipRecording, resumeRecording } = useAttendanceOverview()
+const { loading, owedLately, owedOlder, leftOut, skipRecording, resumeRecording } = useAttendanceOverview()
 const toast = useToast()
 
 const subtitle = computed(() => {
   if (loading.value) return ''
-  const n = awaiting.value.length
-  return n ? `${n} still to count` : 'Everything is counted'
+  const n = owedLately.value.length
+  if (n) return `${n} from the last two weeks`
+  return owedOlder.value.length ? 'Nothing from the last two weeks' : 'Everything is counted'
 })
 
 const keyOf = (row) => String(row.occurrenceKey || row.id)
@@ -59,6 +63,38 @@ const leaveOut = async (row) => {
   } catch (error) {
     console.error('Error leaving a gathering out:', error)
     toast.error('Could not leave that out. Please try again.')
+  } finally {
+    busy.value = null
+  }
+}
+
+const showOlder = ref(false)
+const groups = computed(() => [
+  { key: 'lately', title: 'Last two weeks', rows: owedLately.value, count: owedLately.value.length },
+  { key: 'older', title: 'Older', rows: showOlder.value ? owedOlder.value : [], count: owedOlder.value.length },
+].filter((group) => group.count))
+
+/** Every older one at once, a write each, so any can be taken back below. */
+const leaveOlderOut = async () => {
+  if (busy.value) return
+  const rows = [...owedOlder.value]
+  const yes = await confirm({
+    title: `Leave out ${rows.length} older ${rows.length === 1 ? 'gathering' : 'gatherings'}?`,
+    message: 'They stay on the calendar, and nobody is asked to count them again.',
+    confirmText: 'Leave them out',
+  })
+  if (!yes) return
+  busy.value = 'older'
+  let done = 0
+  try {
+    for (const row of rows) {
+      await skipRecording(row)
+      done += 1
+    }
+    toast.success(`${done} left out`)
+  } catch (error) {
+    console.error('Error leaving the older gatherings out:', error)
+    toast.error(`Could not leave them all out: ${done} of ${rows.length} are. Please try again.`)
   } finally {
     busy.value = null
   }
@@ -90,13 +126,30 @@ const SHOWN = 10
 
     <div v-else class="flex flex-col gap-5">
       <ListGroup
-        v-if="awaiting.length"
-        title="Oldest first"
-        :count="awaiting.length"
-        note="Tap the eye on one (or swipe it left) to leave it out: it happened, and nobody will count it. To say it never happened, hold its row in Gatherings."
+        v-for="group in groups"
+        :key="group.key"
+        :title="group.title"
+        :count="group.count"
+        :note="group.rows.length ? 'Tap the eye on one (or swipe it left) to leave it out: it happened, and nobody will count it. To say it never happened, hold its row in Gatherings.' : ''"
       >
+        <template v-if="group.key === 'older'" #action>
+          <button
+            type="button"
+            :disabled="Boolean(busy)"
+            class="-my-1 rounded-lg px-2 py-1 text-sm font-semibold text-primary hover:bg-primary/10 disabled:opacity-50 dark:text-primary-light dark:hover:bg-primary-light/15"
+            @click="leaveOlderOut"
+          >
+            {{ busy === 'older' ? 'Leaving out…' : 'Leave all out' }}
+          </button>
+        </template>
+        <ListRow
+          v-if="group.key === 'older' && !showOlder"
+          :title="`Show ${group.count} older`"
+          subtitle="From more than two weeks ago"
+          @click="showOlder = true"
+        />
         <SwipeRow
-          v-for="row in awaiting"
+          v-for="row in group.rows"
           :key="keyOf(row)"
           label="Leave out"
           :busy="busy === keyOf(row)"
@@ -122,7 +175,7 @@ const SHOWN = 10
         </SwipeRow>
       </ListGroup>
 
-      <ListGroup v-else>
+      <ListGroup v-if="!groups.length">
         <ListRow title="Every gathering is counted" muted />
       </ListGroup>
 

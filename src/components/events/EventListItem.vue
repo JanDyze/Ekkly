@@ -9,6 +9,7 @@ import {
   CALLED_OFF_TEXT,
 } from '../../utils/eventColors'
 import { isCalledOff, eventStatusLabel, readEventStatus } from '../../../lib/eventStatus'
+import { clockLabel } from '../../utils/timeUtils'
 
 // One event, one row, wherever a list of them appears on the Events page — the
 // agenda, a day, the month list. Each of those used to draw its own card, with
@@ -122,7 +123,7 @@ const tileClass = computed(() => {
            was called off replaces the place, because it is the more useful of
            the two on a gathering nobody should travel to. -->
       <span class="mt-0.5 flex min-w-0 items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
-        <span v-if="event.time" class="shrink-0 tabular-nums">{{ event.time }}</span>
+        <span v-if="event.time" class="shrink-0 tabular-nums">{{ clockLabel(event.time) }}</span>
         <template v-if="calledOff && (event.statusNote || event.postponedTo)">
           <span v-if="event.time" class="shrink-0 text-gray-300 dark:text-gray-600">·</span>
           <span class="truncate">

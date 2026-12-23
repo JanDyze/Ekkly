@@ -11,6 +11,32 @@ Dates are the commit dates of the work, not tag dates: versions 0.1.0 through
 0.6.0 are reconstructed from history, which had no tags. Tag them retroactively
 with `git tag -a v0.6.0 <sha>` if it ever matters; the shas are listed here.
 
+## [0.37.32] — 2026-12-24
+
+Attendance asks only for what somebody can still remember, and no longer
+takes a week nobody counted for a week nobody came.
+
+### Added
+
+- **Leave out the older ones.** To record has the last two weeks first and
+  everything older folded under them, with one tap to leave it all out. Each
+  can be taken back.
+
+### Changed
+
+- **Not seen lately goes by gatherings that were counted.** Someone is on it
+  after missing two or more of a kind they come to, and each says how many. A
+  church that stopped counting for a while was told most of its people had
+  gone.
+- The home asks for the latest gathering not counted, not the oldest.
+- The recorder has one way back, in the top bar.
+
+### Fixed
+
+- The calendar's list says "6:00 PM", as everywhere else, not "18:00".
+- Attendance's home showed 40 people not seen lately when there were more.
+- The recorder no longer scrolls sideways on a computer.
+
 ## [0.37.31] — 2026-12-24
 
 Schedules: people say when they are away, and the schedule says who it means.

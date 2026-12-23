@@ -202,6 +202,7 @@ const tilesOf = (urgent, rest) =>
               :title="column.title"
               :to="column.to"
               :rows="column.rows"
+              :total="column.total"
               :empty="column.empty"
               :loading="loading"
             />

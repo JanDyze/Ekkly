@@ -14,6 +14,7 @@ const { scheduleText } = await load('/src/utils/scheduleText.js')
 const { attendanceYear, sheetNames, yearsCounted } = await load('/src/utils/attendanceYear.js')
 const { birthdaysInMonth, birthdayText } = await load('/src/utils/birthdayMonth.js')
 const { namesAmong } = await load('/src/utils/rosterNames.js')
+const { quietSince } = await load('/src/utils/quietPeople.js')
 const { mergeTeamEdit } = await load('/src/data/scheduleTeams.js')
 
 test('taking out an agenda item moves everything under the ones below it', () => {
@@ -172,6 +173,18 @@ test('a month of birthdays is this year’s, or next year’s once the month has
   assert.deepEqual(march.map((r) => [r.days, r.turning]), [[71, null]])
   assert.equal(birthdayText('March', march), 'March\n\nMar 5: Cy Cruz')
   assert.equal(birthdayText('June', []), '')
+})
+
+test('nobody is gone quiet for weeks nobody counted', () => {
+  const worship = (date, attendees) => ({ date, attendees, eventType: 'worship', eventTitle: 'Sunday service' })
+  const before = [worship('2026-08-02', ['a', 'b']), worship('2026-08-09', ['a', 'b'])]
+  // No counting since: nobody is missing. Nor does a council meeting say so.
+  assert.deepEqual(quietSince(before, '2026-10-01'), [])
+  const council = ['2026-09-01', '2026-09-08'].map((date) => ({ date, attendees: ['c'], eventType: 'meeting' }))
+  assert.deepEqual(quietSince([...before, ...council], '2026-10-01'), [])
+  // Counted twice without b, who comes to worship.
+  const after = [worship('2026-10-04', ['a']), worship('2026-10-11', ['a']), { ...worship('2026-10-18', []), totalAttendees: 40 }]
+  assert.deepEqual(quietSince([...before, ...after], '2026-10-01'), [{ id: 'b', date: '2026-08-09', missed: 2 }])
 })
 
 test('sheet names are ones a spreadsheet accepts', () => {

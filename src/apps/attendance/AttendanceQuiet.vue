@@ -8,7 +8,7 @@ import { useAttendanceOverview } from '../../composables/useAttendanceOverview'
 import { getFullName } from '../../utils/memberUtils'
 
 // People who used to come and have not been marked present in three weeks or
-// more, longest away first.
+// more, longest away first, counting only gatherings that were counted.
 //
 // The one pastoral fact attendance holds, and the one a list organised by
 // gathering can never show: it is about people, not services. Only people who
@@ -30,7 +30,7 @@ const weeksOf = (date) => {
 const subtitle = computed(() => {
   if (loading.value) return ''
   const n = quietPeople.value.length
-  return n ? `${n} not seen in three weeks or more` : 'Everyone has been lately'
+  return n ? `${n} not seen in three weeks or more` : 'Nobody to ask after'
 })
 
 const recordOf = (member) => ({ name: 'MemberDetails', params: { id: member.id || member.firestoreId } })
@@ -46,14 +46,14 @@ const recordOf = (member) => ({ name: 'MemberDetails', params: { id: member.id |
       v-else-if="quietPeople.length"
       title="Longest away first"
       :count="quietPeople.length"
-      note="Only people who have been counted before. A call or a visit is often all it takes."
+      note="Only people counted before, who missed two or more counted gatherings of a kind they come to. A call or a visit is often all it takes."
     >
       <ListRow
         v-for="row in quietPeople"
         :key="row.id"
         :to="recordOf(row.member)"
         :title="getFullName(row.member)"
-        :subtitle="`Last seen ${sinceOf(row.date)}`"
+        :subtitle="`Last seen ${sinceOf(row.date)} · missed ${row.missed}`"
       >
         <template #leading>
           <MemberAvatar :member="row.member" alt="" size="h-10 w-10" class="shrink-0" />
@@ -67,7 +67,7 @@ const recordOf = (member) => ({ name: 'MemberDetails', params: { id: member.id |
     </ListGroup>
 
     <ListGroup v-else>
-      <ListRow title="Everyone has been lately" muted />
+      <ListRow title="Nobody has gone missing" subtitle="Told from the gatherings you count, so count a few to rely on it." muted />
     </ListGroup>
   </AppScreen>
 </template>

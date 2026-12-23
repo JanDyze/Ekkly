@@ -49,7 +49,7 @@ export const attendanceRoutes = [
         // gathering, ?id= an existing record, neither = a one-off.
         path: 'record',
         name: 'RecordAttendance',
-        meta: { art: 'attendance-record', depth: 2, capability: 'attendance.manage' },
+        meta: { title: 'Record', art: 'attendance-record', depth: 2, capability: 'attendance.manage' },
         component: () => import('./AttendanceRecorder.vue'),
       },
     ],

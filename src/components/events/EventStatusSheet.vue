@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { X, Check, CalendarClock } from '../../icons'
 import { useFocusTrap } from '../../composables/useFocusTrap'
 import { EVENT_STATUS, readEventStatus } from '../../../lib/eventStatus'
+import { clockLabel } from '../../utils/timeUtils'
 import { CALLED_OFF_BANNER } from '../../utils/eventColors'
 
 // One sheet for "this is not happening", opened from the calendar and from the
@@ -143,7 +144,7 @@ useFocusTrap(dialogRef, () => props.show, () => emit('close'))
                   {{ title }}
                 </h3>
                 <p class="truncate text-xs text-gray-500 dark:text-gray-400">
-                  {{ event.date }}<span v-if="event.time"> · {{ event.time }}</span>
+                  {{ event.date }}<span v-if="event.time"> · {{ clockLabel(event.time) }}</span>
                 </p>
               </div>
             </div>

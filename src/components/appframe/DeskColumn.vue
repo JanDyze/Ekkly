@@ -21,6 +21,8 @@ const props = defineProps({
   // Where the section is, opened from the heading.
   to: { type: [String, Object], default: null },
   rows: { type: Array, default: () => [] },
+  // How many there are when the rows are only the first of them.
+  total: { type: Number, default: 0 },
   // Said where the rows are, when there are none.
   empty: { type: String, default: 'Nothing here yet.' },
   loading: { type: Boolean, default: false },
@@ -53,7 +55,7 @@ const ROW = '-mx-3 flex min-w-0 items-center gap-3 rounded-xl px-3 py-2 transiti
         ]"
       >
         {{ title }}
-        <span v-if="items.length" class="ml-1 text-sm font-semibold tabular-nums text-gray-400 dark:text-gray-500">{{ items.length }}</span>
+        <span v-if="items.length" class="ml-1 text-sm font-semibold tabular-nums text-gray-400 dark:text-gray-500">{{ total || items.length }}</span>
       </h2>
       <span v-if="to" class="flex items-center gap-1 text-xs font-semibold text-primary dark:text-primary-light">
         See all

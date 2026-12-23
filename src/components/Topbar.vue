@@ -441,7 +441,7 @@ const openMyProfile = () => {
                saying the same name read out twice. -->
           <span
             aria-current="page"
-            :class="['truncate text-sm font-semibold text-gray-900 dark:text-white', earlier.length ? 'min-w-16 shrink-[0.5]' : 'min-w-0', churchInSidebar ? 'lg:hidden' : '']"
+            :class="['truncate text-sm font-semibold text-gray-900 dark:text-white', earlier.length ? 'min-w-16 shrink-[0.05]' : 'min-w-0', churchInSidebar ? 'lg:hidden' : '']"
           >
             {{ currentLabel }}
           </span>

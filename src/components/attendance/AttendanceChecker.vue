@@ -1,7 +1,7 @@
 <script setup>
 import { usePageSearch } from '../../composables/usePageSearch'
 import { computed, nextTick, ref } from 'vue'
-import { X, ArrowLeft, Search, Check, Trash2, List, Cards, ArrowUpDown, SquaresFour, HandTap, Baby, TextAa, CircleDashed } from '../../icons'
+import { X, Search, Check, Trash2, List, Cards, ArrowUpDown, SquaresFour, HandTap, Baby, TextAa, CircleDashed } from '../../icons'
 import AttendanceSwipe from './AttendanceSwipe.vue'
 import AttendanceTally from './AttendanceTally.vue'
 import { useMembers } from '../../composables/useMembers'
@@ -566,13 +566,14 @@ const panelClass = computed(() => {
         ></div>
 
         <div class="relative flex items-start gap-2">
+          <!-- On a page the way back is the top bar's, over it. -->
           <button
+            v-if="!isPage"
             @click="handleCancel"
-            :aria-label="isPage ? 'Back to attendance' : 'Close'"
+            aria-label="Close"
             class="shrink-0 -ml-1.5 p-2 rounded-lg text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700"
           >
-            <ArrowLeft v-if="isPage" class="h-5 w-5" />
-            <X v-else class="h-5 w-5" />
+            <X class="h-5 w-5" />
           </button>
 
           <div class="min-w-0 flex-1">
@@ -672,7 +673,7 @@ const panelClass = computed(() => {
              bar under it when someone has that on (its space already counts
              the safe area, so the larger of the two is taken). -->
         <div
-          class="@container flex-1 overflow-y-auto px-2 pb-[calc(5.5rem+max(env(safe-area-inset-bottom),var(--bottom-bar-space)))] @md:px-4"
+          class="@container flex-1 overflow-y-auto overflow-x-hidden px-2 pb-[calc(5.5rem+max(env(safe-area-inset-bottom),var(--bottom-bar-space)))] @md:px-4"
         >
           <p
             v-if="filteredMembers.length === 0"

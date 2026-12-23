@@ -2,6 +2,7 @@ import { computed } from 'vue'
 import { isCalledOff } from '../../lib/eventStatus'
 import { isRecorded } from '../../lib/attendance'
 import { getDisplayName } from '../utils/memberUtils'
+import { QUIET_DAYS, quietSince } from '../utils/quietPeople'
 
 // What the page should say before anybody scrolls.
 //
@@ -34,8 +35,12 @@ const MAX_BARS = 6
 /** A series needs this many occurrences before the strip is one gathering. */
 const MIN_FOR_SERIES = 3
 
-/** Unseen for this long, having come before, is worth somebody's attention. */
-const QUIET_DAYS = 21
+/**
+ * A gathering is asked for this long. After it nobody could say who was
+ * there, and a home that led with October's in December was asking for
+ * something nobody could give. The older ones wait in To record.
+ */
+const OWED_DAYS = 14
 
 /** How many names the quiet line shows before it starts counting instead. */
 const QUIET_NAMES = 2
@@ -117,6 +122,18 @@ export function useAttendanceStats(rows, members) {
       .filter((row) => !isRecorded(row) && !row.skipped && row.date && !isCalledOff(row))
       .sort((a, b) => String(a.date).localeCompare(String(b.date)))
   )
+
+  /** Owed from the last two weeks, newest first: what somebody still remembers. */
+  const owedLately = computed(() => {
+    const from = daysAgoKey(OWED_DAYS)
+    return awaiting.value.filter((row) => String(row.date) >= from).reverse()
+  })
+
+  /** Owed from before that, newest first. */
+  const owedOlder = computed(() => {
+    const from = daysAgoKey(OWED_DAYS)
+    return awaiting.value.filter((row) => String(row.date) < from).reverse()
+  })
 
   const countOf = (row) => row.totalAttendees ?? row.attendees?.length ?? 0
 
@@ -204,21 +221,9 @@ export function useAttendanceStats(rows, members) {
     return months.value.find((month) => month.key < primary.key) || null
   })
 
-  /** When each person on the roster was last marked present. */
-  const lastSeen = computed(() => {
-    const seen = new Map()
-    recorded.value.forEach((row) => {
-      ;(row.attendees || []).forEach((id) => {
-        const key = personKey(id)
-        const previous = seen.get(key)
-        if (!previous || String(row.date) > previous) seen.set(key, String(row.date))
-      })
-    })
-    return seen
-  })
-
   /**
-   * People who used to come and have not been seen in weeks.
+   * People who used to come and have not been seen in weeks, by gatherings
+   * that were counted (utils/quietPeople.js).
    *
    * Only people who have been marked present at least once: somebody who has
    * never appeared in any record is far more likely to be a gap in the
@@ -228,25 +233,16 @@ export function useAttendanceStats(rows, members) {
    * nobody quiet.
    */
   const quiet = computed(() => {
-    const cutoff = daysAgoKey(QUIET_DAYS)
-
-    const people = []
-    lastSeen.value.forEach((date, id) => {
-      if (date >= cutoff) return
-      const member = memberIndex.value.get(id)
-      if (!member) return // left the roster; not a person to go looking for
-      people.push({ id, date, name: getDisplayName(member), member })
-    })
-
-    // Longest away first: if only two names fit, they should be the two who
-    // have been gone longest.
-    return people.sort((a, b) => a.date.localeCompare(b.date))
+    return quietSince(recorded.value, daysAgoKey(QUIET_DAYS), personKey)
+      .map((person) => ({ ...person, member: memberIndex.value.get(person.id) }))
+      .filter((person) => person.member) // left the roster; not a person to go looking for
+      .map((person) => ({ ...person, name: getDisplayName(person.member) }))
   })
 
   const stats = computed(() => {
     const primary = primaryMonth.value
     const prior = priorMonth.value
-    const next = awaiting.value[0] || null
+    const next = owedLately.value[0] || null
     const quietPeople = quiet.value
 
     return {
@@ -281,7 +277,7 @@ export function useAttendanceStats(rows, members) {
       // invent one here.
       awaiting: next
         ? {
-            count: awaiting.value.length,
+            count: owedLately.value.length,
             title: next.eventTitle || 'Untitled',
             type: next.eventType || '',
             whenLabel: whenLabel(next.date),
@@ -332,5 +328,5 @@ export function useAttendanceStats(rows, members) {
 
   // The lists behind the summary lines, for the Attendance app's own sections:
   // every month's reach, everyone gone quiet, every gathering still owed.
-  return { stats, recentBars, months, quiet, awaiting, recorded }
+  return { stats, recentBars, months, quiet, awaiting, owedLately, owedOlder, recorded }
 }

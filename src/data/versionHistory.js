@@ -8,6 +8,17 @@
 
 export const versionHistory = [
   {
+    version: '0.37.32',
+    date: '2026-12-24',
+    title: 'Attendance you can trust',
+    summary: 'Not seen lately now goes only by gatherings you counted.',
+    highlights: [
+      'Weeks nobody counted no longer make people look missing.',
+      'To record starts with the last two weeks.',
+      'Leave out all the older gatherings in one tap.',
+    ],
+  },
+  {
     version: '0.37.31',
     date: '2026-12-24',
     title: 'Say which Sundays you’re away',

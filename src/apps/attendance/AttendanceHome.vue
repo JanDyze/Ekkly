@@ -31,7 +31,7 @@ import { clockLabel } from '../../utils/timeUtils'
 // button. The list is a section now; what it could not say — reach, and who
 // has stopped coming — leads.
 
-const { loading, canRecord, stats, recentBars, quietPeople, awaiting, recorded } = useAttendanceOverview()
+const { loading, canRecord, stats, recentBars, quietPeople, owedLately, recorded } = useAttendanceOverview()
 const { myMember } = usePermissions()
 
 const plural = (n, one, many) => `${n.toLocaleString()} ${n === 1 ? one : many}`
@@ -62,8 +62,9 @@ const delta = computed(() => {
 const cards = computed(() => {
   const list = []
 
-  // The oldest gathering still owed: one card, the rest behind To record.
-  const owed = awaiting.value[0]
+  // The latest gathering still owed, the one somebody remembers: one card,
+  // the rest behind To record.
+  const owed = owedLately.value[0]
   if (canRecord.value && owed) {
     // How many came the last time this same gathering was counted: the number
     // whoever counts it next has in mind before they start.
@@ -80,8 +81,8 @@ const cards = computed(() => {
       detail: beforeCount === null ? 'Nobody has counted it before.' : `Last time ${plural(beforeCount, 'person', 'people')} came.`,
       to: { name: 'RecordAttendance', query: { key: String(owed.occurrenceKey || owed.id) } },
       date: owed.date,
-      // Every gathering still owed, the oldest (this one) first.
-      chips: awaiting.value.map((row) => ({ key: String(row.occurrenceKey || row.id), label: shortDate(row.date) })),
+      // Every gathering lately owed, this one first.
+      chips: owedLately.value.map((row) => ({ key: String(row.occurrenceKey || row.id), label: shortDate(row.date) })),
     })
   }
 
@@ -164,7 +165,7 @@ const doors = computed(() => {
             art: 'attendance-record',
             to: { name: 'AttendanceOwed' },
             // Amber, because a count owed is overdue rather than new.
-            badge: ready ? awaiting.value.length : 0,
+            badge: ready ? owedLately.value.length : 0,
             urgent: true,
           },
         ]
@@ -185,7 +186,7 @@ const simpleStats = computed(() => [
     to: { name: 'AttendanceMonths' },
   },
   ...(canRecord.value
-    ? [{ key: 'owed', label: 'To record', value: awaiting.value.length, to: { name: 'AttendanceOwed' }, warn: awaiting.value.length > 0 }]
+    ? [{ key: 'owed', label: 'To record', value: owedLately.value.length, to: { name: 'AttendanceOwed' }, warn: owedLately.value.length > 0 }]
     : []),
   { key: 'recorded', label: 'Gatherings counted', value: recorded.value.length, to: { name: 'Attendance' } },
   { key: 'quiet', label: 'Not seen lately', value: quietPeople.value.length, to: { name: 'AttendanceQuiet' } },
@@ -201,14 +202,14 @@ const columns = computed(() => [
           key: 'owed',
           title: 'To record',
           to: { name: 'AttendanceOwed' },
-          rows: [...awaiting.value].reverse().slice(0, 40).map((row) => ({
+          rows: owedLately.value.map((row) => ({
             key: row.occurrenceKey || `${row.eventTitle}:${row.date}`,
             date: row.date,
             title: row.eventTitle || 'A gathering',
             line: clockLabel(row.time) || '',
-            to: { name: 'AttendanceOwed' },
+            to: { name: 'RecordAttendance', query: { key: String(row.occurrenceKey || row.id) } },
           })),
-          empty: 'Every gathering is counted.',
+          empty: 'Everything lately is counted.',
         },
       ]
     : []),
@@ -216,6 +217,7 @@ const columns = computed(() => [
     key: 'quiet',
     title: 'Not seen lately',
     to: { name: 'AttendanceQuiet' },
+    total: quietPeople.value.length,
     rows: quietPeople.value.slice(0, 40).map((row) => ({
       key: row.id,
       member: row.member,
